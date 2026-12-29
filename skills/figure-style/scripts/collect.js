@@ -27,7 +27,7 @@
   };
   const faded = (n) => { let o = 1; for (; n && n !== svg; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
   const seen = [];
-  for (const n of svg.querySelectorAll("*:not(.plot):not(.reading)")) {
+  for (const n of svg.querySelectorAll("*:not(.plot):not(.reading, .reading *)")) {
     for (const a of n.attributes) if (/\bNaN\b|\bundefined\b|Infinity/.test(a.value)) out.broken.push(`${n.closest("[data-key]")?.getAttribute("data-key") ?? n.tagName}: ${a.name} holds ${a.value.slice(0, 40)}`);
     const s = getComputedStyle(n), m = n.getScreenCTM?.(), sx = m ? Math.hypot(m.a, m.b) : 1, sy = m ? Math.hypot(m.c, m.d) : 1, b = n.getBoundingClientRect(), hitId = n.getAttribute("data-hit");
     if (hitId && !hits.has(hitId)) hits.set(hitId, { hit: hitId, key: n.closest("[data-key]")?.getAttribute("data-key") ?? null, x: b.x + b.width / 2 - frame.x, y: b.y + b.height / 2 - frame.y });
