@@ -52,6 +52,7 @@ function curvesOf(k) {
     if (chart) chart.series.push({ key, id: key.split(":").at(-1), name: key.split(":").at(-1), paint: node.style.stroke, runs, knots: null, step: (chart.yd[1] - chart.yd[0]) / chart.h });
     else if (to - from >= 60 && bent(runs)) own.push({ key, parent: node.parentNode, box: [from, top, to, foot] });
   }
+  for (const c of k.reads) if (c.unread && c.series.length > 1) k.faults.push(`chart ${c.key}: read: false is for a chart of one curve; with ${c.series.length} the grey line is how they are compared`);
   for (const [i, a] of own.entries()) {
     const b = own.slice(i + 1).find((b) => b.parent === a.parent && Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]) > 0.5 * Math.min(a.box[2] - a.box[0], b.box[2] - b.box[0]) && Math.min(a.box[3], b.box[3]) > Math.max(a.box[1], b.box[1]));
     if (b) { k.faults.push(`curves ${a.key} and ${b.key} share a chart that no grey line reads; give them axes with k.axes`); break; }
@@ -80,16 +81,21 @@ function mountReading(svg) {
   }
 
   function build(kit) {
-    charts = kit ? kit.reads.filter((c) => c.series.length) : [];
+    charts = kit ? kit.reads.filter((c) => c.series.length && !c.unread) : [];
     if (!charts.length) return;
     placed(kit);
     const frame = svg.getBoundingClientRect();
+    const patches = [...svg.querySelectorAll("rect.halo")].map((n) => n.getBoundingClientRect());
+    // A value standing at rest gives its place to the one read, so it is not among the words that come back under the line.
+    const statics = new Set(charts.flatMap((c) => c.series.map((s) => s.place?.static)));
     for (const c of charts) {
       const b = c.node.getBoundingClientRect();
       // Where the chart stands in the drawing, which a k.group may have moved it in.
       c.off = [b.left - frame.left - c.x, b.top - frame.top - c.y];
+      // The patches under words, in the chart's own coordinates.
+      c.patches = patches.map((q) => ({ left: q.left - frame.left - c.off[0], right: q.right - frame.left - c.off[0], top: q.top - frame.top - c.off[1], bottom: q.bottom - frame.top - c.off[1] }));
       // The words the x under the axis may have to stand in for: the axis' own numbers and whatever else is written there.
-      c.under = [...c.parent.querySelectorAll("text")].filter((n) => { const t = n.getBBox(); return t.y < c.y + c.h + 21 && t.y + t.height > c.y + c.h + 4 && t.x < c.x + c.w + 30 && t.x + t.width > c.x - 30; });
+      c.under = [...c.parent.querySelectorAll("text")].filter((n) => { if (statics.has(n)) return false; const t = n.getBBox(); return t.y < c.y + c.h + 21 && t.y + t.height > c.y + c.h + 4 && t.x < c.x + c.w + 30 && t.x + t.width > c.x - 30; });
       c.line = el(c.parent, "line", { class: "reading cursor measure", y1: c.y, y2: c.y + c.h, visibility: "hidden" }, [...c.parent.children].find((n) => n.tagName === "text") ?? null);
       for (const s of c.series) {
         s.ring = el(c.parent, "circle", { class: "reading cursor ring", r: 3.5, style: `fill:${s.paint}`, visibility: "hidden" });
@@ -106,7 +112,7 @@ function mountReading(svg) {
   }
 
   function write(s, words, near) {
-    s.value.textContent = words;
+    setWords(s.value, words);
     s.value.setAttribute("style", `fill:var(${near ? "--muted" : "--key"});font-weight:${near ? 400 : 700}`);
   }
 
@@ -135,6 +141,21 @@ function mountReading(svg) {
     row(c);
   }
 
+  // The line stops short of every word's patch it would run through. It is cut by dashes rather than by where it is in the
+  // drawing, as a patch may lie before it or after it, in a group of its own.
+  function cut(c, p) {
+    const over = c.patches.filter((q) => p > q.left - 1 && p < q.right + 1 && q.bottom > c.y && q.top < c.y + c.h).sort((a, b) => a.top - b.top);
+    let at = c.y;
+    const dashes = [];
+    for (const q of over) {
+      const from = Math.max(at, q.top), to = Math.min(c.y + c.h, q.bottom);
+      if (to <= from) continue;
+      dashes.push(from - at, to - from);
+      at = to;
+    }
+    c.line.style.strokeDasharray = dashes.length ? [...dashes, c.y + c.h - at, c.h].join(" ") : "";
+  }
+
   // One chart's line at p, which is x on its axis.
   function show(c, p, x) {
     const stop = c.stops?.reduce((m, v) => (Math.abs(c.px(v) - p) < Math.abs(c.px(m) - p) ? v : m));
@@ -142,6 +163,7 @@ function mountReading(svg) {
     c.line.setAttribute("x1", p);
     c.line.setAttribute("x2", p);
     c.line.setAttribute("visibility", "visible");
+    cut(c, p);
     // On a measured point the x said is that point's, as its value is.
     let stood = null;
     for (const s of c.series) {
@@ -150,7 +172,9 @@ function mountReading(svg) {
       if (on && (stood == null || Math.abs(c.px(knot[0]) - p) < Math.abs(c.px(stood) - p))) stood = knot[0];
       // Whiskers set side by side move a curve off its x, so at its ends it may stop just short of its own point.
       if (cy == null && on) [cx, cy] = [c.px(knot[0]) + s.shift, c.py(knot[1])];
-      s.ring.setAttribute("visibility", cy == null ? "hidden" : "visible");
+      // Under a word's patch the curve is out of sight, and a dot there would lie on the word.
+      const covered = cy == null || c.patches.some((q) => cx + 3.5 > q.left && cx - 3.5 < q.right && cy + 3.5 > q.top && cy - 3.5 < q.bottom);
+      s.ring.setAttribute("visibility", covered ? "hidden" : "visible");
       s.place?.static?.setAttribute("visibility", "hidden");
       if (cy == null) { write(s, "", false); continue; }
       s.ring.setAttribute("cx", cx);
@@ -160,7 +184,7 @@ function mountReading(svg) {
     }
     row(c);
     const step = c.xlog ? (x * Math.log(c.xd[1] / c.xd[0])) / c.w : (c.xd[1] - c.xd[0]) / c.w, words = spoken(c.stops ? x : stood != null ? +stood.toPrecision(12) : told(x, step), c.fx);
-    c.said.textContent = words;
+    setWords(c.said, words);
     const half = c.said.getComputedTextLength() / 2, mid = Math.min(Math.max(p, half - c.off[0]), svg.viewBox.baseVal.width - c.off[0] - half);
     c.said.setAttribute("x", mid);
     const a = c.said.getBBox();

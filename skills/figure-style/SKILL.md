@@ -90,6 +90,7 @@ No line under the figure asks the reader to point.
   Curves you stroke with `k.path` inside the chart are read too.
   Your part is to name the curves, with `k.ends` or `k.legend` under the series' id, and to keep room for a value beside each name.
   Categories on the x axis are read one at a time, and charts that share an x axis are read together.
+  A chart of one curve that already says all there is to read takes `read: false`.
 - **What you write**: in a drawing of your own, read `k.pointer` and show the thing pointing is for, a number, a line or the piece itself (move a number or a line with `k.follow`, so it stays with the hand), in room kept for it, so nothing moves or covers anything when it appears.
   Making the other marks paler or darker shows nothing new, and `make` refuses it.
 - **A line of words that pops up**, when a mark holds something worth asking for and too much to write beside it: which check a try failed, the arithmetic behind a value.

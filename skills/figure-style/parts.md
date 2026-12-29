@@ -60,7 +60,7 @@ Later marks cover earlier ones.
 
 ## Charts
 
-- `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, say, stops, xlog, ylog})` returns `px(v)`, `py(v)`, `xAt(px)`, `yAt(py)`.
+- `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, say, stops, xlog, ylog, read})` returns `px(v)`, `py(v)`, `xAt(px)`, `yAt(py)`.
   It needs 24 above and 38 below, or 23 below when `xu: "step"`, a short word before the first number of the x axis, takes the place of `xl`.
   Each value of `yt` gets its number and its grid line, so without `yt` the chart has neither.
   `grid: false` keeps the numbers of `yt` and takes only the lines off; without `yt` it changes nothing, and `make` says so.
@@ -82,6 +82,8 @@ Later marks cover earlier ones.
   `fx` writes the x under the axis.
   `stops: [x, …]` makes the line step between these x, as it does by itself where `fx` turns every tick into a word.
   Charts with the same `xl`, `xd` and `xlog` are read together.
+  `read: false` leaves a chart of one curve without the grey line, for one that already says all there is to read; `make` refuses it on a chart of several.
+  A `$formula$` from `fx`, `fy` or `say` is set as math in the reading too.
 - `curve(key, ax, [[x, y], …], {name, stroke, dots, ci: [[lo, hi], …], band: true})`; `null` among the points is a gap.
   `ci` has a pair for each point and puts a whisker on it; `band: true` draws it as a pale band, for one curve with too many points for whiskers.
   `line: "ref"` makes it a level to compare with.

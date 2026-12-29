@@ -84,6 +84,26 @@ const escaped = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", 
 const mathHtml = (runs) => runs.map((m) => { const t = m.it ? `<span class="var">${escaped(m.t)}</span>` : escaped(m.t); return m.up ? (m.up > 0 ? `<sup>${t}</sup>` : `<sub>${t}</sub>`) : t; }).join("");
 const htmlOf = (str) => runsOf(str).map((r) => { const t = r.math ? mathHtml(r.math) : r.code ? `<code>${escaped(r.t)}</code>` : escaped(r.t); return r.b ? `<b>${t}</b>` : t; }).join("");
 
+// A text element's words, with "$x_i$" set as math.
+function setWords(n, str, paper) {
+  const runs = /[$`*]/.test(str) ? runsOf(str) : null;
+  if (!runs?.some((r) => r.math || r.b || r.code)) { n.textContent = str; return; }
+  n.textContent = "";
+  let shift = 0;
+  const span = (t, cls, up) => {
+    const s = document.createElementNS(NS, "tspan"), to = up ? (up > 0 ? -5 : 3) * (paper ? 0.8 : 1) : 0;
+    if (cls) s.setAttribute("class", cls);
+    if (to !== shift) s.setAttribute("dy", to - shift);
+    shift = to;
+    s.textContent = t;
+    n.appendChild(s);
+  };
+  for (const r of runs) {
+    if (r.math) for (const m of r.math) span(m.t, m.up ? "script" + (m.it ? " slant" : "") : m.it ? "var" : null, m.up);
+    else span(r.t, r.b ? "bold" : null, 0);
+  }
+}
+
 // Gradient ids are shared by a whole page, which may hold several figures. A redraw must give the same ids again,
 // or a figure that stands still reads as one that moved, so they are numbered within the drawing they are in.
 const gradientSpaces = new WeakMap();
@@ -182,27 +202,15 @@ function makeKit(svg, env) {
   k.circle = (key, x, y, r, o = {}) => means(put("circle", { cx: x, cy: y, r, ...look(o, true) }, key), o);
   // "$x_i$" inside a label is set as math.
   k.text = (key, x, y, str, o = {}) => {
-    const runs = /[$`*]/.test(str) ? runsOf(str) : null, rich = runs && runs.some((r) => r.math || r.b || r.code);
-    const n = put("text", { x, y, "text-anchor": o.anchor, class: o.class, style: o.tone ? `fill:${paint(o.tone, "-text")}` : null, "data-hit": o.hit }, key, rich ? null : str);
-    if (rich) {
-      let shift = 0;
-      const span = (t, cls, up) => {
-        const s = document.createElementNS(NS, "tspan"), to = up ? (up > 0 ? -5 : 3) * (env.paper ? 0.8 : 1) : 0;
-        if (cls) s.setAttribute("class", cls);
-        if (to !== shift) s.setAttribute("dy", to - shift);
-        shift = to;
-        s.textContent = t;
-        n.appendChild(s);
-      };
-      for (const r of runs) {
-        if (r.math) for (const m of r.math) span(m.t, m.up ? "script" + (m.it ? " slant" : "") : m.it ? "var" : null, m.up);
-        else span(r.t, r.b ? "bold" : null, 0);
-      }
-    }
+    const n = put("text", { x, y, "text-anchor": o.anchor, class: o.class, style: o.tone ? `fill:${paint(o.tone, "-text")}` : null, "data-hit": o.hit }, key);
+    if (str != null) setWords(n, str, env.paper);
     if (o.halo) {
       // A patch of page colour behind the letters; stroking them instead prints as a Type 3 font.
       const b = n.getBBox();
-      env.parent.insertBefore(k.rect(`${key}:halo`, b.x - 2, b.y, b.width + 4, b.height, { fill: o.halo === true ? "paper" : o.halo, note: false }), n);
+      const patch = k.rect(`${key}:halo`, b.x - 2, b.y, b.width + 4, b.height, { fill: o.halo === true ? "paper" : o.halo, note: false });
+      // What read.js leaves its grey line out of.
+      patch.classList.add("halo");
+      env.parent.insertBefore(patch, n);
     }
     // The pieces and lines one sentence is broken into carry its name, so a copy puts them together again.
     if (o.of) n.setAttribute("data-of", o.of);
