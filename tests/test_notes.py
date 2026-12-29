@@ -486,6 +486,18 @@ def test_a_point_on_a_table_head_is_listed_by_the_column_name(example, chromium)
         ]
 
 
+def test_a_formula_in_an_axis_name_is_listed_as_its_symbols(example, chromium):
+    """Intent: the list reads "temperature τ" as the figure's axis does, not the formula's source."""
+    folder = example("temperature")
+    replace(folder / "figure.json", "temperature τ", r"temperature $\\tau$")
+    with notes(folder) as (proc, url), reading(chromium, url) as tab:
+        draw(tab, "circle", stretch(tab, 0.02, 0.04))
+        point(tab, centre(tab, "plot:x0.03"))
+        circle, tick = (tab.locator(f'.got [data-n="{n}"] > span').inner_text() for n in (1, 2))
+        assert circle.startswith("Circle a photo of a cat temperature τ 0.02")
+        assert tick == "Point temperature τ 0.03"
+
+
 def test_a_figure_being_marked_up_neither_answers_the_pointer_nor_selects_words(chromium, example):
     """The owner: while a marking tool is chosen, no words are selected. A circle drawn over words must stay a circle on a figure that holds still."""
     folder = example("compressors")
