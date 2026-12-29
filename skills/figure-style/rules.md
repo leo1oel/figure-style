@@ -111,7 +111,7 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
 - Pointing at one place lights the matching places and steps the rest back, and leaving restores them; a part with nothing else to answer for stays still.
 - Words that pop up say something the drawing does not, and no line under it asks the reader to point.
 - Labels sit on what they name: a number where its bar ends, a name where its curve ends.
-  With every number written there, the axis and its lines go.
+  With every number of a chart written at its mark, the y axis's numbers and the grid lines go: leave `yt` out, as under "Charts" in [parts.md](parts.md).
   A legend, where one is needed, is a line of small dots with a word each.
 - Under charts that share an axis, its name stands once, as one short word before the first number.
 - All words are English: the sentence, the caption, the labels, and what pointing brings up.

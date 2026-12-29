@@ -64,7 +64,21 @@ Later marks cover earlier ones.
 - `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, xlog, ylog})` returns `px(v)`, `py(v)`, `xAt(px)`, `over` (the x under the pointer) and `near(values)`.
   An upright line follows the pointer to the nearest point of the first curve drawn and each curve rings its point there; `stops: [x, …]` says where it may stand instead, and `follow: false` leaves it out, for a chart that draws its own.
   It needs 24 above and 38 below, or 23 below when `xu: "step"`, a short word before the first number of the x axis, takes the place of `xl`.
-  `grid: false` takes the grid off when numbers stand in the plot; without `h`, a unit is as long up as along, for a plan or a path.
+  Each value of `yt` gets its number and its grid line, so without `yt` the chart has neither.
+  `grid: false` keeps the numbers of `yt` and takes only the lines off; without `yt` it changes nothing, and `make` says so.
+  Without `h`, a unit is as long up as along, for a plan or a path.
+  A line of a few points with every number written on it has no `yt` and no `yl`, the unit going with each number; the x axis stays:
+
+  ```js
+  function draw(k) {
+    const ax = k.axes("plot", { x: 56, y: 24, w: k.W - 72, h: k.paper ? 100 : 200, xd: [8, 64], yd: [0, 1.1], xt: k.data.batch, xl: k.t("x") });
+    const points = k.data.batch.map((b, i) => [b, k.data.seconds[i]]);
+    k.curve("time", ax, points, { stroke: "c1", dots: true });
+    for (const [b, s] of points) k.text(`time:${b}`, ax.px(b) - 4, ax.py(s) - 8, `${s} s`, { anchor: "end", data: { batch: b, seconds: s } });
+    return ax.y + ax.h + 38;
+  }
+  ```
+
 - `curve(key, ax, [[x, y], …], {name, stroke, dots, ci: [[lo, hi], …], band: true})`; `null` among the points is a gap.
   `ci` has a pair for each point and puts a whisker on it; `band: true` draws it as a pale band, for one curve with too many points for whiskers.
   `line: "ref"` makes it a level to compare with.
