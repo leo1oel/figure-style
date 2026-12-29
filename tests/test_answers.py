@@ -30,7 +30,7 @@ def over(tab, selector):
 
 def drag(tab, first, last):
     """From the start of one line of words to the end of another, as a hand selects them."""
-    a, b = first.bounding_box(), last.bounding_box()
+    a, b = box_of(tab, first), box_of(tab, last)
     tab.mouse.move(a["x"] + 1, a["y"] + a["height"] / 2)
     tab.mouse.down()
     tab.mouse.move(b["x"] + b["width"] - 1, b["y"] + b["height"] / 2, steps=8)
@@ -61,7 +61,7 @@ CURVES = """const ax = k.axes("c", { x: 40, y: 30, w: 700, h: 200, xd: [1, 8], y
 def test_the_upright_line_of_a_chart_stands_where_the_pointer_is_between_two_points(drawn):
     """The owner: the grey line goes with the mouse and shows where it crosses the curve."""
     tab = drawn(CURVES)
-    frame = tab.locator("svg.draw").bounding_box()
+    frame = box_of(tab, "svg.draw")
     # From 1 to 8 over 700 units starting at 40, so 290 is at 3.5, between the points at 340 (4) and 140 (2).
     tab.mouse.move(frame["x"] + 290, frame["y"] + 120)
     line, dot = tab.locator("line.reading"), tab.locator("circle.reading.cursor")
@@ -76,10 +76,10 @@ def test_the_upright_line_of_a_chart_stands_where_the_pointer_is_between_two_poi
 def test_a_value_that_appears_beside_a_name_in_the_legend_moves_nothing(drawn):
     tab = drawn("""k.legend("l", 0, 10, [{ id: "a", text: "cat", room: "100%", value: k.pointer ? "98%" : null }, { id: "b", text: "tiger" }]);
       k.hit("plot", 0, 40, 200, 60); return 280;""")
-    name = key(tab, "l:b:name")
-    before = name.bounding_box()
+    name = '.fgs svg.draw [data-key="l:b:name"]'
+    before = box_of(tab, name)
     over(tab, '[data-hit="plot"]')
-    assert key(tab, "l:a:value").text_content() == "98%" and name.bounding_box() == before
+    assert key(tab, "l:a:value").text_content() == "98%" and box_of(tab, name) == before
 
 
 def test_pointing_at_a_cell_of_a_table_colours_no_cell(chromium_page):
@@ -113,9 +113,9 @@ WRAPPED = f'k.wrap("say", 10, 40, 200, "{SENTENCE}", {{ class: "say" }}); k.text
 
 def test_words_are_selected_and_a_sentence_over_several_lines_is_copied_as_one(drawn):
     tab = drawn(WRAPPED)
-    lines = tab.locator('.fgs svg.draw [data-key^="say:l"]')
-    assert lines.count() > 1
-    drag(tab, lines.first, key(tab, "other"))
+    lines = '.fgs svg.draw [data-key^="say:l"]'
+    assert tab.locator(lines).count() > 1
+    drag(tab, lines, '.fgs svg.draw [data-key="other"]')
     assert tab.evaluate(COPIED) == f"{SENTENCE}\non a line of its own"
 
 
@@ -125,7 +125,7 @@ def test_words_stay_selected_while_the_figure_plays(tmp_path, chromium_page):
     tab = chromium_page(tmp_path, moving=True)
     tab.clock.run_for(500)
     dot = lambda: key(tab, "dot").get_attribute("cx")
-    box = key(tab, "word").bounding_box()
+    box = box_of(tab, '.fgs svg.draw [data-key="word"]')
     tab.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     held = dot()
     tab.clock.run_for(1000)

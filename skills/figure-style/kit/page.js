@@ -91,7 +91,7 @@ function mount(root, spec, draw, table, desk) {
         const put = (parent, x, y) => { const g = document.createElementNS(NS, "g"); g.setAttribute("transform", `translate(${x} ${y})`); return parent.appendChild(g); };
         const g = stack ? put(svg, 0, height + (i ? gap : 0)) : put(svg, i * (w + gap), 0);
         kit(g, w, { value: v }, "@" + v).text("panel", 0, 9, format(v), { class: "head" });
-        const k = kit(put(g, 0, head), w, { value: v }, "@" + v), used = head + draw(k);
+        const k = kit(put(g, 0, head), w, { value: v, panel: i }, "@" + v), used = head + draw(k);
         state.kits.push(k);
         height = stack ? height + (i ? gap : 0) + used : Math.max(height, used);
       });
@@ -254,6 +254,7 @@ function mount(root, spec, draw, table, desk) {
       if (marking()) p = null;
       const had = state.pointer;
       state.pointer = p;
+      for (const k of state.kits) for (const move of k.follows) move(p);
       if (had || p) redraw();
     };
     svg.addEventListener("pointerdown", (e) => {

@@ -5,7 +5,7 @@ nothing lies on anything else."""
 import json
 
 import pytest
-from conftest import SKILL
+from conftest import SKILL, box_of
 from hypothesis import HealthCheck, given, seed, settings
 from hypothesis import strategies as st
 
@@ -62,6 +62,22 @@ def test_curves_drawn_by_hand_on_axes_are_read_too(drawn):
     assert [d for dot in tab.evaluate(MOVED, [340, 120])["dots"] for d in dot] == pytest.approx([340, 180, 340, 80], abs=0.6)
 
 
+def test_a_reading_drawn_by_hand_is_followed_in_the_pointers_own_event():
+    """The owner: the rate that six-ways reads out by hand changes in the same frame as the grey line under the pointer."""
+    with figure.browser() as b, figure.opened(b, page(load(SKILL / "examples/six-ways")), width=798) as (tab, faults):
+        left, right = tab.evaluate("""() => { const n = document.querySelector('[data-key="rate:axis"]').getBBox(); return [n.x, n.x + n.width]; }""")
+        # The warm-up ends at a tenth of the way, and the cosine after it is at half its height at 0.55.
+        for share, said in [(0.55, "LR 50%"), (0.1, "LR 100%")]:
+            x = left + share * (right - left)
+            seen = tab.evaluate("""([x, y]) => {
+              const svg = document.querySelector("svg.draw"), r = svg.getBoundingClientRect(), at = (k) => svg.querySelector(`[data-key="${k}"]`);
+              svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+              return [+at("rate:now")?.getAttribute("d").match(/M([\\d.]+)/)[1], at("rate:now:value")?.textContent];
+            }""", [x, 80])
+            assert seen == [pytest.approx(x, abs=0.05), said], share
+        assert faults == []
+
+
 def test_two_charts_of_one_x_axis_are_read_together(drawn):
     tab = drawn("""for (const [id, x] of [["a", 40], ["b", 440]]) { const ax = k.axes(id, { x, y: 30, w: 300, h: 160, xd: [0, 10], yd: [0, 1], xt: [0, 10], yt: [0, 1], xl: "step" }); k.curve(id + ":c", ax, [[0, 0], [10, 1]]); } return 240;""")
     assert sorted(tab.evaluate(MOVED, [190, 100])["line"]) == pytest.approx([190, 590], abs=0.05)
@@ -82,7 +98,7 @@ def test_arrow_keys_step_a_fortieth_and_escape_leaving_and_looking_away_clear(dr
     assert at() == 650
     svg.evaluate("n => n.blur()")
     assert at() is None
-    frame = svg.bounding_box()
+    frame = box_of(tab, "svg.draw")
     tab.mouse.move(frame["x"] + 300, frame["y"] + 100)
     assert at() == 300
     tab.mouse.move(frame["x"] + 300, frame["y"] + frame["height"] + 40)

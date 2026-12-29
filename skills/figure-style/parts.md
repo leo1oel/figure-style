@@ -25,6 +25,7 @@ function draw(k) {
 - `k.ease(name, target)` glides to the target in 0.18 s after a click on a tab or the table's head, so give it what a tab moves.
   While the reader drags, and while the figure plays, it returns the target at once.
 - `k.measure(string, class)` a width; `k.lines(string, w, class)` the lines it breaks into, `k.pieces(string)` what a line may break between, `k.leading(class)` from one line to the next.
+- `k.follow(fn)` for a reading you draw yourself, such as a line and its value: make the marks once, then let `fn(pointer)` move, fill and hide them (`visibility`); it runs at once and again inside each pointer event, as the grey line does, so nothing trails the hand. `pointer` is `k.pointer`.
 - `k.hit(id, x, y, w, h)` an invisible target for `k.pointer.hit`, drawn after what it lies over.
 - `k.grip(id, x, y, (px, py) => value, cursor)` a knob in the drawing that sets the slider, taken hold of within 15 of its middle; on a phone it takes the finger and the rest of the figure still scrolls.
   On a page being marked up it still drags, and a stroke from anywhere else is a mark.
