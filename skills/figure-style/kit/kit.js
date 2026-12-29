@@ -111,7 +111,9 @@ function wholeDashes(n, d, paper) {
 
 function makeKit(svg, env) {
   const k = { W: env.width, paper: env.paper, value: env.value, values: env.values, tab: env.tab, pointer: env.pointer, data: env.data,
-    time: env.time, turn: env.turn, said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [] };
+    time: env.time, turn: env.turn, suffix: env.suffix, said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [],
+    // For the reading (read.js): charts, names a value can stand beside, and paths figure.js drew by hand; `inside` counts the parts now drawing.
+    reads: [], places: [], loose: [], inside: 0 };
   const put = (tag, attrs, key, text) => {
     const n = document.createElementNS(NS, tag);
     for (const a in attrs) if (attrs[a] != null && attrs[a] !== false) n.setAttribute(a, attrs[a]);
@@ -144,7 +146,7 @@ function makeKit(svg, env) {
     if (!(key in table)) throw new Error(`figure.json has no text.${key}`);
     return table[key].replace(/\{(\w+)\}/g, (_, v) => { if (vars[v] == null) throw new Error(`text.${key} needs {${v}}: call k.t("${key}", { ${v}: … })`); return vars[v]; });
   };
-  k.path = (key, d, o = {}) => {
+  const path = (key, d, o) => {
     const n = put("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round", ...look(o) }, key);
     if (o.dashed) wholeDashes(n, d, env.paper);
     if (o.fade) {
@@ -157,7 +159,13 @@ function makeKit(svg, env) {
     }
     return means(n, o);
   };
-  k.line = (key, x1, y1, x2, y2, o = {}) => k.path(key, `M${x1} ${y1}L${x2} ${y2}`, o);
+  k.path = (key, d, o = {}) => {
+    const n = path(key, d, o);
+    // What figure.js strokes by hand may be a curve of a chart; a level, a scale or a thin lead is not.
+    if (!k.inside && o.note !== false && !["ref", "dots", "measure", "sub"].includes(o.line) && (o.fill ?? "none") === "none") k.loose.push({ node: n, key: key + env.suffix });
+    return n;
+  };
+  k.line = (key, x1, y1, x2, y2, o = {}) => path(key, `M${x1} ${y1}L${x2} ${y2}`, o);
   // o.round names the one side whose corners are round ("left", "right", "top", "bottom"), or "none", for a block that meets others at its square sides.
   k.rect = (key, x, y, w, h, o = {}) => {
     if (!o.rx || !o.round) return means(put("rect", { x, y, width: w, height: h, rx: o.rx, ...look(o, true) }, key), o);
@@ -230,21 +238,6 @@ function makeKit(svg, env) {
 
   // The mark drawn last, so a part can put something under what it is about to draw.
   k.last = () => env.parent.lastElementChild;
-
-  // Lets marks step back while the reader points at others: shapes go towards the page, words no paler than a muted one, so they can still be read. keys are whole keys or their beginnings up to a colon.
-  k.hush = (name, keys, on) => {
-    const o = k.ease(`hush:${name}`, on && !k.paper ? 0.28 : 1);
-    if (o > 0.995) return;
-    const share = `${(o * 100).toFixed(1)}%`;
-    for (const n of env.parent.children) {
-      const own = n.getAttribute("data-key");
-      if (!own || !keys.some((s) => own === s || own.startsWith(`${s}:`))) continue;
-      n.setAttribute("data-hushed", "");
-      if (n.tagName === "image" || n.tagName === "g") { n.style.opacity = o; continue; }
-      if (n.tagName === "text") { n.style.fill = `color-mix(in oklab,${n.style.fill || "var(--ink)"} ${(Math.max(0, (o - 0.28) / 0.72) * 100).toFixed(1)}%,var(--muted))`; continue; }
-      for (const part of ["fill", "stroke"]) if (n.style[part] && n.style[part] !== "none") n.style[part] = `color-mix(in oklab,${n.style[part]} ${share},var(--paper))`;
-    }
-  };
 
   k.measure = (str, cls) => {
     const n = k.text(null, 0, 0, str, { class: cls }), w = n.getComputedTextLength();
@@ -336,10 +329,8 @@ function makeKit(svg, env) {
     const at = Math.min(1, Math.max(0, t)) * 4, i = Math.min(3, Math.floor(at));
     return `color-mix(in oklab,var(--s${i + 1}) ${((1 - (at - i)) * 100).toFixed(1)}%,var(--s${i + 2}))`;
   };
-  // Follows its target on a spring; paper and reduced motion go straight there.
+  // Glides to a target a click has changed, within 0.2 s; a hand on the figure, paper and reduced motion go straight there.
   k.ease = (name, target, o) => env.ease(name, target, o);
-  // 0 to 1 as the figure first comes into view, the i-th mark a little after the one before. 1 on paper.
-  k.enter = (i = 0) => env.enter(i);
   // Kept between redraws, for a part that must not flip back and forth, such as which side a label is on.
   k.memo = env.cache;
   // Draws inside a moved, faded group; keys stay unique across the figure.
@@ -358,8 +349,13 @@ function makeKit(svg, env) {
   // All that k.say may come to say, so its line is given the room of the longest at once and nothing below it moves.
   k.sayings = (list) => { k.may = list; };
   k.say = (html) => { k.said = html.replace(MATH, (_, tex) => mathHtml(mathRuns(tex))); };
+  const own = new Set(Object.keys(k));
   addParts(k);
   addScene(k);
+  for (const name of Object.keys(k)) if (!own.has(name) && typeof k[name] === "function") {
+    const part = k[name];
+    k[name] = (...args) => { k.inside++; try { return part(...args); } finally { k.inside--; } };
+  }
   window.fgsWatch?.(k);
   return k;
 }

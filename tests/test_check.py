@@ -235,12 +235,13 @@ def test_an_icon_for_every_step_is_reported(example, count, told):
     assert any(f"{count} icons" in p for p in problems_of(folder)) is told
 
 
-def test_motion_that_never_rests_or_never_moves_is_reported(example):
-    restless, still = example("temperature"), example("clip-flow")
+def test_motion_that_never_rests_or_never_moves_is_reported(example, tmp_path):
+    restless, still = example("temperature"), tmp_path / "still"
+    still.mkdir()
+    (still / "figure.json").write_text('{"says": "s", "caption": "c", "play": {"seconds": 4}}')
+    (still / "figure.js").write_text('function draw(k) { k.rect("box", 40, 40, 200, 80, { fill: "s4" }); return 280; }')
     replace(restless / "figure.js", "function draw(k) {", "let turnsOfDraw = 0;\nfunction draw(k) {\n  k.ease(\"restless\", ++turnsOfDraw * 50);")
     assert any("goes on redrawing with nothing left to move" in p for p in problems_of(restless))
-    text = (still / "figure.js").read_text()
-    (still / "figure.js").write_text(text.replace("k.time", "0"))
     assert any("hardly changes with k.time" in p for p in problems_of(still))
 
 
@@ -299,10 +300,10 @@ def test_look_names_the_marks_and_tabs_there_are(tmp_path):
 
 
 def test_look_points_at_a_cell_of_a_table_and_at_a_name_with_spaces(example, tmp_path):
-    """Both ended in an error, and an agent went round them with a script of its own."""
+    """Both ended in an error, and an agent went round them with a script of its own. A cell that is not found raises."""
     look = lambda folder, *asked: figure.look(load(folder), list(asked), tmp_path / "look.png") or (tmp_path / "look.png").read_bytes()
     models = source("clip-models")
-    assert look(models, "point=table:r1c1") != look(models, "")
+    assert look(models, "point=table:r1c1")
     named = example("solids")
     (named / "figure.js").write_text((named / "figure.js").read_text().replace('"bracket"', '"bracket:Inkling 2 Mini"'))
     assert look(named, "point=bracket:Inkling 2 Mini phone") != look(named, "phone")

@@ -7,8 +7,7 @@
     "caption": "one caption's probability",
     "name": "which caption a curve is",
     "train": "where training starts and where it ends",
-    "photo": "the photo being scored",
-    "now": {"says": "the temperature being read"}
+    "photo": "the photo being scored"
   },
   "images": {"cat": "cat.jpg"},
   "text": {

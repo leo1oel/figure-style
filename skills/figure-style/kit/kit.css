@@ -80,6 +80,12 @@
 .print .fgs .dashed{stroke-dasharray:2.4 2.4}
 .print .fgs .sub,.print .fgs .seam,.print .fgs .photocut{stroke-width:max(.6667px,calc(var(--lw)*.6px))}
 .fgs image.pixels{image-rendering:pixelated}
+/* The reading of a chart (read.js). It lies over everything and takes nothing from the hand. */
+.fgs svg .reading{pointer-events:none}
+.fgs svg.draw text.reading{user-select:none;-webkit-user-select:none}
+.fgs line.reading{stroke:var(--s3)}
+.fgs circle.reading{stroke:var(--paper);stroke-width:4px;paint-order:stroke}
+.fgs svg.draw:focus:not(:focus-visible){outline:none}
 .fgs .hit{fill:transparent;stroke:none}
 .fgs .plot{fill:none;stroke:none;pointer-events:none}
 
@@ -110,16 +116,6 @@
 .fgs td.num.best>span:not(.room){letter-spacing:-.035em;word-spacing:.054em}
 .fgs td.second>span:not(.room){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:.9px}
 .fgs td i{display:block;height:3px;margin:4px 0 0;border-radius:1px;background:linear-gradient(var(--s3) 0 0) 0 0/var(--part) 100% no-repeat var(--s1)}
-.fgs td i.grow{animation:fgs-grow .7s cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes fgs-grow{from{background-size:0 100%}}
-.fgs tr.row td i{background-image:linear-gradient(var(--accent) 0 0)}
-.fgs tr.row td,.fgs tr.row th[scope=row]{background:color-mix(in oklab,var(--faint) 38%,var(--paper))}
-.fgs td.col,.fgs th.col{background:color-mix(in oklab,var(--faint) 20%,var(--paper))}
-/* What is neither in the row pointed at nor in its column steps back, its words still dark enough to read. */
-.fgs table.at tbody tr:not(.row) :is(th,td):not(.col,.col *){color:var(--muted)}
-.fgs table.at tbody tr:not(.row) td:not(.col) i{opacity:.35}
-.fgs table.at tbody tr:not(.row) td.best:not(.col)>span:not(.room){color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.fgs td i.grow{animation:none}}
 
 /* The annotation layer. Its colour is the reader's own pen, apart from anything a figure uses for data. */
 .fgs .tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 12px}

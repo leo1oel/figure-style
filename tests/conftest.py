@@ -57,6 +57,12 @@ def drawn(tmp_path):
         yield draw
 
 
+def box_of(tab, selector: str) -> dict:
+    """Where an element of the page is, found and measured in one step: a figure replaces its elements on every redraw, and one
+    held from before it has no box."""
+    return tab.evaluate("s => document.querySelector(s).getBoundingClientRect().toJSON()", selector)
+
+
 # The width of the drawing that one step of the handle's slider takes.
 STEP = 50
 

@@ -1,5 +1,7 @@
-// Runs one figure in a page: tabs, slider, play, turning and hovering on the web; one still, or panels, on paper.
+// Runs one figure in a page: tabs, slider, play, turning and reading on the web; one still, or panels, on paper.
 const PAGE_WORDS = { play: "Play", pause: "Pause", reset: "Turn back", table: "Table", graph: "Figure", turn: "Drag to turn, or use the arrow keys", hold: "Swipe to turn" };
+// How long a click's change takes to get there, in ms.
+const GLIDE = 180;
 const PLAY_ICON = "M4 2.5L12.5 8L4 13.5Z", PAUSE_ICON = "M4 3h2.6v10H4ZM9.4 3H12v10H9.4Z";
 
 // root: an empty <figure class="fgs">. draw(k) draws the figure; table(k) or spec.table gives a real table; desk is the page's own when `notes` serves it.
@@ -18,7 +20,7 @@ function mount(root, spec, draw, table, desk) {
   const home = turn ? { yaw: turn.yaw ?? 30, pitch: turn.pitch ?? 24, min: turn.min ?? 8, max: turn.max ?? 75 } : null;
   // What will play opens on its first moment; a still one opens at rest.
   const waits = play && !calm();
-  const state = { kits: [], value: slider ? (waits && play.sweep ? slider.values[0] : slider.start ?? slider.values[0]) : null, tab: tabs ? tabs[0].id : null, pointer: null, width: null, time: waits ? 0 : rest, playing: false, seenAt: null, turn: home && { ...home }, view: draw ? "graph" : "table" };
+  const state = { kits: [], direct: false, value: slider ? (waits && play.sweep ? slider.values[0] : slider.start ?? slider.values[0]) : null, tab: tabs ? tabs[0].id : null, pointer: null, width: null, time: waits ? 0 : rest, playing: false, turn: home && { ...home }, view: draw ? "graph" : "table" };
 
   root.textContent = "";
   root.classList.toggle("still", paper);
@@ -37,10 +39,10 @@ function mount(root, spec, draw, table, desk) {
     for (const t of tabs) {
       const b = make("button", { type: "button", role: "tab", "data-tab": t.id }, tabBar);
       b.innerHTML = htmlOf(t.label);
-      b.addEventListener("click", () => { set({ tab: t.id }); if (play && !calm()) { stop(); state.time = 0; start(); } });
+      b.addEventListener("click", () => { set({ tab: t.id }); now(); if (play && !calm()) { stop(); state.time = 0; start(); } });
       b.addEventListener("keydown", (e) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], i = tabs.findIndex((q) => q.id === state.tab);
-        if (step) { e.preventDefault(); set({ tab: tabs[(i + step + tabs.length) % tabs.length].id }); tabBar.children[tabs.findIndex((q) => q.id === state.tab)].focus(); }
+        if (step) { e.preventDefault(); set({ tab: tabs[(i + step + tabs.length) % tabs.length].id }); now(); tabBar.children[tabs.findIndex((q) => q.id === state.tab)].focus(); }
       });
     }
   }
@@ -51,27 +53,25 @@ function mount(root, spec, draw, table, desk) {
   // Every redraw makes the words anew, which would drop a selection, so the drawing holds still while some of them are being selected and until that is let go.
   const picked = () => { const s = getSelection(); return state.pressed || !!(svg && s && !s.isCollapsed && svg.contains(s.anchorNode)); };
   const redraw = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (picked()) state.late = true; else render(); }); };
+  // A click is answered in its own event, not a frame later.
+  const now = () => { cancelAnimationFrame(queued); queued = 0; if (svg) render(); };
+  const reading = svg && !paper ? mountReading(svg) : null;
   const unpick = () => { if (!state.late || picked()) return; state.late = false; redraw(); };
 
-  const ease = (name, target, { from = target, slow = 1 } = {}) => {
+  // Only a click glides: what a hand holds or plays is where it is at once.
+  const ease = (name, target) => {
     let s = springs.get(name);
-    if (!s || calm()) { const x = calm() ? target : from; springs.set(name, (s = { x, v: 0, t: performance.now() })); if (x !== target) redraw(); return x; }
-    const now = performance.now(), dt = Math.min(0.032, (now - s.t) / 1000);
-    s.t = now;
-    for (let i = 0; i < 4; i++) { s.v += ((-190 / slow ** 2) * (s.x - target) - (26 / slow) * s.v) * (dt / 4); s.x += s.v * (dt / 4); }
-    if (Math.abs(s.x - target) < 1e-3 * (Math.abs(target) || 1) && Math.abs(s.v) < 1e-2) { s.x = target; s.v = 0; } else redraw();
+    const now = performance.now();
+    if (!s || calm() || state.direct) { springs.set(name, { x: target, from: target, to: target, t: now }); return target; }
+    // The click's own frame already moves it, so the glide is counted from one frame before.
+    if (target !== s.to) Object.assign(s, { from: s.x, to: target, t: now - 16 });
+    const p = Math.min(1, (now - s.t) / GLIDE);
+    s.x = s.from + (s.to - s.from) * (1 - (1 - p) ** 3);
+    if (p < 1) redraw();
     return s.x;
   };
-  // Marks grow in once, when the reader first gets there. A page that never sees them does not wait: check and print read the end.
-  const enter = (i) => {
-    if (calm() || !spec.enters) return 1;
-    if (state.seenAt == null) return 0;
-    const t = Math.min(1, Math.max(0, (performance.now() - state.seenAt - i * 45) / 650));
-    if (t < 1) redraw();
-    return 1 - (1 - t) ** 3;
-  };
   const kit = (parent, width, over, suffix) => makeKit(svg, { parent, width, value: state.value, values: slider ? slider.paper || slider.values : null, tab: state.tab, paper, pointer: state.pointer,
-    text: spec.text, data: spec.data, icons: spec.icons, images, cache, ease, enter, time: state.time, turn: state.turn && { ...state.turn, home }, suffix, ...over });
+    text: spec.text, data: spec.data, icons: spec.icons, images, cache, ease, time: state.time, turn: state.turn && { ...state.turn, home }, suffix, ...over });
   const signed = (v) => String(v).replace(/^-/, "−"), format = (v) => { const name = slider?.names?.[slider.values.indexOf(v)]; return name == null ? `${signed(v)}${slider?.unit || ""}` : name; };
 
   let tallest = { key: null, h: 0 }, resting = null;
@@ -110,6 +110,11 @@ function mount(root, spec, draw, table, desk) {
     svg.setAttribute("viewBox", `0 0 ${W} ${height}`);
     svg.setAttribute("width", W);
     svg.setAttribute("height", height);
+    if (!paper) {
+      for (const k of state.kits) curvesOf(k);
+      reading.build(state.kits[0]);
+      if (reading.any) svg.setAttribute("tabindex", 0);
+    }
     if (live) {
       const kit = state.kits[0], said = kit.said, hovered = spec.point && state.pointer?.key, mark = hovered && spec.marks[hovered.split(/[:@]/)[0]];
       // The room is measured once for all it may say, so nothing below moves when it speaks.
@@ -138,7 +143,7 @@ function mount(root, spec, draw, table, desk) {
       // How to read the signs in a table stands where pointing answers, so it takes no line of its own.
       if (g.note) idle = `<span class="hint">${htmlOf(g.note)}</span>`;
       sheet.textContent = "";
-      sheet.appendChild(tableDom(g, { say: spec.point ? (html) => { live.innerHTML = html || idle; } : () => {}, calm, enter: !calm() }).box);
+      sheet.appendChild(tableDom(g, { say: spec.point ? (html) => { live.innerHTML = html || idle; } : () => {}, calm }).box);
     }
     live.innerHTML = idle;
     live.hidden = !idle;
@@ -148,7 +153,9 @@ function mount(root, spec, draw, table, desk) {
 
   // Everything the reader can set goes through here, so every control and the drawing agree.
   let show = () => {};
-  function set(next) {
+  // `direct`: the hand is holding what changes, so nothing may glide after it.
+  function set(next, direct = false) {
+    state.direct = direct;
     if (next.tab !== undefined && next.tab !== state.tab) state.pointer = null;
     if (next.value !== undefined) state.pointer = state.pointer?.dragging ? state.pointer : null;
     Object.assign(state, next);
@@ -162,7 +169,7 @@ function mount(root, spec, draw, table, desk) {
 
   // Play runs k.time from 0 to its end; with "sweep" it walks the slider instead.
   let started = 0, frame = 0;
-  const playAt = (t) => { state.time = t; if (play.sweep && slider) { state.value = slider.values[Math.min(slider.values.length - 1, Math.floor((t / play.seconds) * slider.values.length))]; show(); } };
+  const playAt = (t) => { state.time = t; if (play.sweep && slider) { state.value = slider.values[Math.min(slider.values.length - 1, Math.floor((t / play.seconds) * slider.values.length))]; show(); } state.direct = true; };
   const tick = () => {
     let t = (performance.now() - started) / 1000;
     if (t >= play.seconds) {
@@ -197,7 +204,7 @@ function mount(root, spec, draw, table, desk) {
       const nearest = (t) => values.reduce((a, b) => (Math.abs(at(b) - t) < Math.abs(at(a) - t) ? b : a));
       state.nearest = (v) => nearest(at(Math.min(hi, Math.max(lo, v))));
       // Read before take(): ending a play redraws, which puts the old value back on the input.
-      input.addEventListener("input", () => { const t = input.value; take(); set({ value: nearest(t) }); });
+      input.addEventListener("input", () => { const t = input.value; take(); set({ value: nearest(t) }, true); });
       input.addEventListener("keydown", (e) => {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
         if (step) { e.preventDefault(); take(); set({ value: values[Math.min(values.length - 1, Math.max(0, values.indexOf(state.value) + step))] }); }
@@ -223,14 +230,14 @@ function mount(root, spec, draw, table, desk) {
   }
   const listing = noted ? make("div", { class: "got", "aria-live": "polite" }) : null;
 
-  // Turning: the hand moves it, and it runs on a little when let go.
+  // Turning: it goes where the hand takes it and stops when let go.
   let spin = 0;
-  const turned = (yaw, pitch) => set({ turn: { ...state.turn, yaw: ((((yaw + 180) % 360) + 360) % 360) - 180, pitch: Math.min(home.max, Math.max(home.min, pitch)) } });
+  const turned = (yaw, pitch) => set({ turn: { ...state.turn, yaw: ((((yaw + 180) % 360) + 360) % 360) - 180, pitch: Math.min(home.max, Math.max(home.min, pitch)) } }, true);
   const turnTo = (yaw, pitch) => {
     cancelAnimationFrame(spin);
     if (calm()) return turned(yaw, pitch);
     const from = { ...state.turn }, t0 = performance.now(), by = ((((yaw - from.yaw + 180) % 360) + 360) % 360) - 180;
-    const step = () => { const t = Math.min(1, (performance.now() - t0) / 380), e = 1 - (1 - t) ** 3; turned(from.yaw + by * e, from.pitch + (pitch - from.pitch) * e); if (t < 1) spin = requestAnimationFrame(step); };
+    const step = () => { const t = Math.min(1, (performance.now() - t0) / GLIDE), e = 1 - (1 - t) ** 3; turned(from.yaw + by * e, from.pitch + (pitch - from.pitch) * e); if (t < 1) spin = requestAnimationFrame(step); };
     step();
   };
   function wirePointer() {
@@ -240,41 +247,49 @@ function mount(root, spec, draw, table, desk) {
     const spot = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, hit: under(e, "[data-hit]")?.getAttribute("data-hit") ?? null, key: under(e, "[data-key]")?.getAttribute("data-key") ?? null }; };
     // While a circle or an arrow is being drawn on the figure, it stays as it is.
     const marking = () => (root.dataset.tool || "look") !== "look";
+    // Charts are read in the event itself; a redraw follows only where the figure draws or says something of its own about the pointer.
+    const pointed = (p) => {
+      if (marking() || !p) reading.clear();
+      else if (reading.point(p) && !p.hit && !spec.point) p = null;
+      if (marking()) p = null;
+      const had = state.pointer;
+      state.pointer = p;
+      if (had || p) redraw();
+    };
     svg.addEventListener("pointerdown", (e) => {
       const drag = e.target.fgsDrag;
       // A mouse pressed on words, or where nothing is to be moved, begins to select.
       if (e.button === 0 && e.pointerType === "mouse" && !drag && (!turn || e.target.closest?.("text"))) { state.pressed = true; return; }
-      state.pointer = spot(e);
       if (e.button === 0 && drag && slider) { grip = { id: e.pointerId, drag }; take(); }
-      else if (e.button === 0 && turn) { cancelAnimationFrame(spin); grip = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: state.turn.yaw, pitch: state.turn.pitch, touch: e.pointerType === "touch", vx: 0, at: performance.now() }; }
-      if (grip) { svg.setPointerCapture(e.pointerId); svg.classList.add("held"); if (grip.drag) { state.pointer.dragging = true; set({ value: state.nearest(grip.drag(state.pointer.x, state.pointer.y)) }); } }
-      redraw();
+      else if (e.button === 0 && turn) { cancelAnimationFrame(spin); grip = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: state.turn.yaw, pitch: state.turn.pitch, touch: e.pointerType === "touch" }; }
+      if (grip) {
+        svg.setPointerCapture(e.pointerId);
+        svg.classList.add("held");
+        reading.clear();
+        state.pointer = spot(e);
+        if (grip.drag) { state.pointer.dragging = true; set({ value: state.nearest(grip.drag(state.pointer.x, state.pointer.y)) }, true); }
+        redraw();
+      } else pointed(spot(e));
     });
     svg.addEventListener("pointermove", (e) => {
       if (grip && e.pointerId === grip.id) {
         const r = svg.getBoundingClientRect();
-        if (grip.drag) { state.pointer = { x: e.clientX - r.left, y: e.clientY - r.top, hit: null, key: null, dragging: true }; return set({ value: state.nearest(grip.drag(state.pointer.x, state.pointer.y)) }); }
-        const yaw = grip.yaw + (e.clientX - grip.x) * 0.45, now = performance.now();
+        if (grip.drag) { state.pointer = { x: e.clientX - r.left, y: e.clientY - r.top, hit: null, key: null, dragging: true }; return set({ value: state.nearest(grip.drag(state.pointer.x, state.pointer.y)) }, true); }
+        const yaw = grip.yaw + (e.clientX - grip.x) * 0.45;
         // The page still scrolls under a finger, so there only the sideways part turns.
         const pitch = grip.touch ? state.turn.pitch : grip.pitch + (e.clientY - grip.y) * 0.35;
-        grip.vx = (yaw - (grip.last ?? yaw)) / Math.max(1, now - grip.at);
-        grip.last = yaw; grip.at = now; state.pointer = null;
+        state.pointer = null;
         return turned(yaw, pitch);
       }
       if (picked()) return;
-      state.pointer = marking() ? null : spot(e);
-      redraw();
+      pointed(spot(e));
     });
     const drop = (e) => {
       if (!grip || e.pointerId !== grip.id) return;
       const g = grip;
       grip = null;
       svg.classList.remove("held");
-      if (g.drag) { state.pointer = null; return redraw(); }
-      if (calm() || Math.abs(g.vx) < 0.05 || performance.now() - g.at > 60) return;
-      let v = Math.max(-0.6, Math.min(0.6, g.vx)), last = performance.now();
-      const run = () => { const now = performance.now(), dt = Math.min(32, now - last); last = now; turned(state.turn.yaw + v * dt, state.turn.pitch); v *= 0.994 ** dt; if (Math.abs(v) > 0.006) spin = requestAnimationFrame(run); };
-      spin = requestAnimationFrame(run);
+      if (g.drag) { state.pointer = null; redraw(); }
     };
     addEventListener("pointerup", () => { state.pressed = false; unpick(); });
     document.addEventListener("selectionchange", unpick);
@@ -301,7 +316,14 @@ function mount(root, spec, draw, table, desk) {
     svg.addEventListener("pointerup", drop);
     svg.addEventListener("pointercancel", drop);
     // A finger lifting also "leaves"; keep what it tapped on screen.
-    svg.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !grip) { state.pointer = null; redraw(); } });
+    svg.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !grip) pointed(null); });
+    svg.addEventListener("blur", () => reading.clear());
+    svg.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return reading.clear();
+      const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      // A scene that turns keeps the arrows for turning.
+      if (way && !turn && reading.any && !marking()) { e.preventDefault(); reading.step(way); }
+    });
     if (turn) {
       svg.classList.add("turns");
       svg.addEventListener("keydown", (e) => {
@@ -322,16 +344,19 @@ function mount(root, spec, draw, table, desk) {
       if (noted) annotate = mountNotes(root, spec, { value: place, set: goTo, size: () => (state.view === "graph" ? [+svg.getAttribute("width"), +svg.getAttribute("height")] : [stage.clientWidth, sheet.offsetHeight]), targets: () => targetsOf(state.view === "graph" ? svg : sheet), stage, tools, listing }, desk);
       new ResizeObserver(() => { if (stage.clientWidth !== state.width) redraw(); }).observe(root);
       // Motion waits for the reader: it starts when half the figure is on screen, and stops when it has gone.
-      if (play || spec.enters) new IntersectionObserver((seen) => {
+      if (play) new IntersectionObserver((seen) => {
         const on = seen.at(-1).isIntersecting;
-        if (on && state.seenAt == null) { state.seenAt = performance.now(); redraw(); }
         if (play && on && !calm() && !state.touched) start();
         if (play && !on && state.playing) { stop(); state.touched = false; }
       }, { threshold: 0.4 }).observe(stage);
     }
     if (hasTable && state.view === "table" && !paper) layout(); else if (svg) render();
     // For check, and for a page that hosts the figure. A setting reached by `go` looks as if the page had opened on it.
-    return { set: (v) => { set({ value: v }); render(); }, go: (next) => { tallest = { key: null, h: 0 }; if (play && next.time != null) { stop(); state.touched = true; playAt(next.time); } if (next.view) { state.view = next.view; layout(); } set(next); render(); }, point: (p) => { state.pointer = p; render(); },
+    return { set: (v) => { set({ value: v }); render(); }, go: (next) => { tallest = { key: null, h: 0 }; if (play && next.time != null) { stop(); state.touched = true; playAt(next.time); } if (next.view) { state.view = next.view; layout(); } set(next); render(); }, point: (p) => { state.pointer = p; render(); if (reading?.point(p)) { state.pointer = null; render(); } },
+      // Each chart that can be read, and a place `part` of the way along one, for check to point at.
+      reads: () => reading?.charts() ?? [],
+      // Moves the reading alone, as the pointer's own event does: nothing is redrawn.
+      at: (p) => reading?.point(p),
       state: () => ({ value: state.value, tab: state.tab, time: state.time, turn: state.turn, playing: state.playing, renders }), // The sizes print sets side by side are one picture several times over.
       pictures: () => state.kits[0]?.pictures ?? [], charts: () => state.kits.flatMap((k) => k.charts), faults: () => state.kits.flatMap((k) => k.faults),
       tex: (o, tab) => tableTex(tableGrid(tableSpec(tab)), { ...o, caption: texOf(o.caption || "") }), grid: (tab) => tableGrid(tableSpec(tab)) };

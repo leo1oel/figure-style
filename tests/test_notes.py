@@ -500,23 +500,23 @@ def test_a_formula_in_an_axis_name_is_listed_as_its_symbols(example, chromium):
 
 def test_a_figure_being_marked_up_neither_answers_the_pointer_nor_selects_words(chromium, example):
     """The owner: while a marking tool is chosen, no words are selected. A circle drawn over words must stay a circle on a figure that holds still."""
-    folder = example("compressors")
+    folder = example("temperature")
     with notes(folder) as (_, url), reading(chromium, url) as tab:
-        hushed = lambda: tab.locator(".stage > svg:first-child [data-hushed]").count()
-        row, other = centre(tab, "way:xz:name"), centre(tab, "way:gzip:name")
-        tab.mouse.move(*row)
-        tab.wait_for_function("() => document.querySelector('[data-hushed]')")
+        line = lambda: tab.locator(".stage > svg:first-child line.reading").get_attribute("visibility")
+        on_chart, row, other = centre(tab, "plot:y0.5"), centre(tab, "end:0"), centre(tab, "end:rest")
+        on_chart = (on_chart[0] + 80, on_chart[1])
+        tab.mouse.move(*on_chart)
+        assert line() == "visible"
         tab.mouse.move(0, 0)
-        tab.wait_for_function("() => !document.querySelector('[data-hushed]')")
+        assert line() == "hidden"
         tab.mouse.dblclick(*row)
-        assert tab.evaluate("getSelection().toString()") == "xz"
+        assert tab.evaluate("getSelection().toString()") == "t1"
         tab.evaluate("getSelection().removeAllRanges()")
         tab.locator('button[data-tool="circle"]').click()
-        tab.mouse.move(*row)
-        tab.wait_for_timeout(100)
-        assert hushed() == 0
+        tab.mouse.move(*on_chart)
+        assert line() == "hidden"
         tab.mouse.down()
         tab.mouse.move(*other, steps=6)
         # Read while the button is down: letting go opens the note's box, which takes any selection with it.
-        assert hushed() == 0 and tab.evaluate("getSelection().toString()") == ""
+        assert line() == "hidden" and tab.evaluate("getSelection().toString()") == ""
         tab.mouse.up()

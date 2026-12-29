@@ -20,7 +20,9 @@ const forms = {
     if (!p) return;
     const s = Math.min(1, Math.max(0, (p.x - x) / W)), at = x + s * W;
     k.line("rate:now", at, y + 8, at, y + 66, { line: "measure", stroke: "s3", note: false }).classList.add("cursor");
-    k.circle("rate:now:dot", at, y + 66 - lr(s) * 58, 3.6, { fill: "accent", note: false });
+    // The crossing as a chart's grey line draws it: the curve's colour, with a rim of page colour.
+    k.circle("rate:now:rim", at, y + 66 - lr(s) * 58, 5.5, { fill: "paper", note: false });
+    k.circle("rate:now:dot", at, y + 66 - lr(s) * 58, 3.5, { fill: "s4", note: false });
     k.text("rate:now:value", x + W, y + 14, k.t("lr", { v: Math.round(lr(s) * 100) }), { anchor: "end", class: "bold", tone: "key", note: false });
   },
   memory(k, x, y, W) {
@@ -61,7 +63,6 @@ const forms = {
       words.forEach((_, j) => k.rect(`mask:${i}:${j}`, left + j * u, y + 2 + i * u, u - 2, u - 2,
         j <= i ? { rx: 1.5, fill: i === row ? "s4" : "s2" } : { rx: 1.5, stroke: "faint", line: "sub" }));
     });
-    words.forEach((_, i) => k.hush(`mask:${i}`, [`mask:${i}`, `mask:word:${i}`], over != null && over !== i));
     k.text("mask:read", left + words.length * u + 10, y + 13 + row * u, k.t("read", { n: row + 1 }), { class: "say", tone: "muted" });
   },
   angle(k, x, y, W) {

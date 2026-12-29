@@ -21,28 +21,15 @@ function addParts(k) {
     const px = (v) => x + ((u(v) - u(a)) / (u(b) - u(a))) * w, py = (v) => y + h - ((q(v) - q(c)) / (q(d) - q(c))) * h;
     const tick = (axis, value) => ({ kind: "tick", axis, of: (axis === "x" ? o.xl || o.xu : o.yl) || axis, value });
     k.picture(key, x, y, w, h, o);
-    k.plot(x, y, w, h, o.h == null ? null : { name: key, w, h, inset: o.inset });
+    const plot = k.plot(x, y, w, h, o.h == null ? null : { name: key, w, h, inset: o.inset });
     for (const v of o.yt || []) {
       if (v !== c && o.grid !== false) k.line(`${key}:gy${v}`, x, py(v), x + w, py(v), { line: "dots", stroke: "faint", note: false });
       k.text(`${key}:y${v}`, x - 7, py(v) + 4, (o.fy || String)(v), { anchor: "end", tone: "muted", data: tick("y", v) });
     }
-    // With `stops`, a line follows the pointer from one of these to the next, its number stands out under the axis, and every curve shows its point there.
-    const p = k.pointer, inside = p && p.x >= x - 6 && p.x <= x + w + 6 && p.y >= y - 8 && p.y <= y + h + 20, stop = inside && o.stops ? o.stops.reduce((m, v) => (Math.abs(px(v) - p.x) < Math.abs(px(m) - p.x) ? v : m)) : null;
-    const numbers = [];
     for (const v of o.xt || []) {
       k.line(`${key}:tx${v}`, px(v), y + h, px(v), y + h + 4, { line: "measure", data: tick("x", v) });
-      numbers.push([v, k.text(`${key}:x${v}`, px(v), y + h + 17, (o.fx || String)(v), { anchor: "middle", tone: "muted", data: tick("x", v) })]);
+      k.text(`${key}:x${v}`, px(v), y + h + 17, (o.fx || String)(v), { anchor: "middle", tone: "muted", data: tick("x", v) });
     }
-    // The line that goes with the pointer, and its number in bold where the axis' own numbers make way for it.
-    const rule = (v, under) => {
-      const sx = k.ease(`${key}:stop`, px(v), { from: px(v) }), line = k.line(`${key}:stop`, sx, y, sx, y + h, { line: "measure", stroke: "s3", note: false });
-      line.classList.add("cursor");
-      // It goes behind the curves, which are drawn by the time a curve asks for it.
-      if (under) under.before(line);
-      const said = (o.fx || String)(v), room = k.measure(said, "bold");
-      for (const [t, n] of numbers) if (Math.abs(px(t) - px(v)) <= (k.measure((o.fx || String)(t)) + room) / 2 + 4) n.remove();
-      k.text(`${key}:stop:at`, px(v), y + h + 17, said, { anchor: "middle", class: "bold", tone: "key", note: false });
-    };
     // Under the numbers of the y axis there is room for a short word, which saves a line under the chart.
     if (o.xu) k.text(`${key}:xu`, px(o.xt[0]) - k.measure((o.fx || String)(o.xt[0])) / 2 - (k.paper ? 4 : 6), y + h + 17, o.xu, { anchor: "end", class: "say", tone: "muted" });
     k.line(`${key}:base`, x, y + h, x + w, y + h, { line: "measure", note: false });
@@ -50,13 +37,11 @@ function addParts(k) {
     if (o.xl) k.text(`${key}:xl`, x + w, y + h + 32, o.xl, { anchor: "end", class: "say", tone: "muted" });
     if (o.yl) k.text(`${key}:yl`, x, y - 10, o.yl, { class: "say", tone: "muted" });
     const back = (t, lo, hi, log) => (log ? lo * (hi / lo) ** t : lo + (hi - lo) * t);
-    // Without `stops` the first curve drawn says where the line may stand: at its own points.
-    const ax = { stop, rule, follow: o.follow !== false && !o.stops, px, py, x, y, w, h, xlog: o.xlog, xl: o.xl, yl: o.yl, xAt: (s) => back(clamp((s - x) / w, 0, 1), a, b, o.xlog), yAt: (s) => back(clamp((y + h - s) / h, 0, 1), c, d, o.ylog) };
-    // The x under the pointer, or null; `near` picks the closest of given values.
-    ax.over = inside ? ax.xAt(p.x) : null;
-    if (stop != null) rule(stop);
-    ax.near = (list) => (ax.over == null ? null : list.reduce((m, v) => (Math.abs(px(v) - px(ax.over)) < Math.abs(px(m) - px(ax.over)) ? v : m)));
-    return ax;
+    // An axis whose ticks are all names, not numbers, is of categories: the reading steps from one to the next.
+    const named = o.fx && o.xt?.length && o.xt.every((v) => /^\D+$/.test(o.fx(v)));
+    const chart = { key: key + k.suffix, node: plot, parent: plot.parentNode, x, y, w, h, px, py, xd: o.xd, yd: o.yd, xlog: !!o.xlog, ylog: !!o.ylog, xl: o.xl || o.xu, fx: o.fx, say: o.say || o.fy, stops: o.stops || (named ? o.xt : null), series: [] };
+    k.reads.push(chart);
+    return { chart, px, py, x, y, w, h, xlog: o.xlog, xl: o.xl, yl: o.yl, xAt: (s) => back(clamp((s - x) / w, 0, 1), a, b, o.xlog), yAt: (s) => back(clamp((y + h - s) / h, 0, 1), c, d, o.ylog) };
   };
 
   // A segment is [x1, y1, x2, y2] on screen, left to right. onto: the stretch of x over which one lies on another, or null.
@@ -107,7 +92,6 @@ function addParts(k) {
     });
     else if (ci) points.forEach((p, i) => p && k.whisker(`${key}:ci${i}`, ax.px(p[0]) + shift, ax.py(ci[i][0]), ax.py(ci[i][1]), { stroke: tone, cap: set?.cap, note: false }));
     // A curve of one point is its dot alone.
-    const before = k.last();
     const d = set?.d ?? points.map((p, i) => (p ? `${i && points[i - 1] ? "L" : "M"}${fixed(ax.px(p[0]))} ${fixed(ax.py(p[1]))}` : "")).join(""), path = d.includes("L") && k.path(key, d, mark);
     if (dots) points.forEach((p, i) => {
       if (!p) return;
@@ -115,12 +99,12 @@ function addParts(k) {
       if (set?.ring) k.circle(`${key}:ring${i}`, x, y, r + 1.2, { fill: "paper", note: false });
       k.mark(`${key}:p${i}`, "disc", x, y, r, { tone, data: { kind: "point", series: of, x: p[0], value: p[1], xl: ax.xl } });
     });
-    const own = points.filter((p) => p && line !== "ref");
-    if (ax.follow && ax.over != null && ax.stop == null && own.length) {
-      ax.stop = own.reduce((m, p) => (Math.abs(ax.px(p[0]) - k.pointer.x) < Math.abs(ax.px(m) - k.pointer.x) ? p[0] : m), own[0][0]);
-      ax.rule(ax.stop, before?.nextSibling);
+    if (line !== "ref" && ax.chart) {
+      const runs = points.reduce((l, p) => { if (!p) l.push([]); else l.at(-1).push([ax.px(p[0]) + shift, ax.py(p[1])]); return l; }, [[]]).filter((run) => run.length);
+      // Dots, or only a few points, say that these were measured; between them the chart knows nothing.
+      const measured = dots || points.length <= 12;
+      ax.chart.series.push({ key: key + k.suffix, id: key.split(":").at(-1), name: plainOf(of), paint: paint(tone, "-line"), runs, knots: measured ? points.filter(Boolean) : null, shift, step: (ax.chart.yd[1] - ax.chart.yd[0]) / ax.chart.h });
     }
-    if (ax.stop != null) points.forEach((p) => { if (p && p[0] === ax.stop) { const x = ax.px(p[0]) + shift, y = ax.py(p[1]); k.circle(`${key}:stop:ring`, x, y, r + 3, { fill: "paper", note: false }); k.mark(`${key}:stop`, "disc", x, y, r + 1.5, { tone, note: false }); } });
     // Samples every few units along the drawn line, as [x, y on screen, x, y in data], so a circle can catch a stretch of it.
     const pts = [];
     points.forEach((p, i) => {
@@ -182,9 +166,11 @@ function addParts(k) {
       if (over > 0.01) { rows[i].at += over / 2; rows[i - 1].at -= over / 2; }
     }
     for (const r of rows) {
-      k.text(`${key}:${r.id}`, x, r.at + 4, r.text, { tone: r.tone, class: o.class, anchor: o.anchor, hit: r.hit });
+      const name = k.text(`${key}:${r.id}`, x, r.at + 4, r.text, { tone: r.tone, class: o.class, anchor: o.anchor, hit: r.hit });
       // `under` sets the value on a line of its own, where the page has no room for it beside the name.
-      if (r.value != null) k.text(`${key}:${r.id}:value`, o.under ? x : x + k.measure(r.text, o.class) + 7, r.at + (o.under ? 4 + k.leading("say") - 3 : 4), r.value, { class: "bold", tone: "key", note: false });
+      const vx = o.under ? x : o.anchor === "end" ? x - k.measure(r.text, o.class) - 7 : x + k.measure(r.text, o.class) + 7, vy = r.at + (o.under ? 4 + k.leading("say") - 3 : 4), anchor = o.anchor === "end" && !o.under ? "end" : "start";
+      const value = r.value != null ? k.text(`${key}:${r.id}:value`, vx, vy, r.value, { anchor, class: "bold", tone: "key", note: false }) : null;
+      k.places.push({ id: String(r.id), text: plainOf(r.text), parent: name.parentNode, x: vx, y: vy, anchor, static: value });
     }
   };
 
@@ -271,7 +257,10 @@ function addParts(k) {
     k.picture(key, x, y, w, Math.ceil(n / cols) * (h + rowGap), o);
     const was = k.quiet;
     k.quiet = true;
+    const inside = k.inside;
+    k.inside = 0;
     for (let i = 0; i < n; i++) fn({ x: x + (i % cols) * (pw + gap), y: y + Math.floor(i / cols) * (h + rowGap), w: pw, h, col: i % cols, row: Math.floor(i / cols) }, i);
+    k.inside = inside;
     k.quiet = was;
     return Math.ceil(n / cols) * (h + rowGap) - rowGap;
   };
@@ -281,7 +270,7 @@ function addParts(k) {
 
   // One line per thing, along one shared scale. rows: [{id, name, note, bold, marks: [...]}] in the order to show; {section: "…"} heads the rows after it.
   // A mark is {bar: v, from, tone, hatch, opacity} | {dot: v, tone} | {link: [a, b], tone} | {ci: [lo, hi]} ; value: "78.8%" is written at the right, or with beside: true where the row's last mark ends.
-  // Rows glide to their new place when the order changes. Returns {h, at(v), y(id), lit}.
+  // Rows glide to their new place when a click changes the order. Returns {h, at(v), y(id)}.
   k.rows = (key, x, y, w, o) => {
     const { rows, max, min = 0 } = o, { zero, reach } = footing(min, max), line = o.rowH || (k.paper ? 15 : 24), things = rows.filter((r) => r.section == null), cls = (r) => (r.bold ? "say bold" : "say");
     const widest = Math.max(...things.map((r) => k.measure(r.name, cls(r)) + (r.note ? k.measure(r.note, "say") + 6 : 0))) + 12;
@@ -300,24 +289,23 @@ function addParts(k) {
       k.path(`${key}:g${t}`, d, { line: "dots", stroke: "faint", note: false });
       k.text(`${key}:t${t}`, at(t), y + 8, (o.fmt || String)(t), { anchor: t === min ? "start" : t === max ? "end" : "middle", tone: "muted", data: { kind: "tick", axis: "x", of: o.xl || key, value: t } });
     }
-    const hit = k.pointer?.hit?.startsWith(`${key}:row:`) ? k.pointer.hit.slice(key.length + 5) : null, places = {};
+    const places = {};
     rows.forEach((r, i) => {
       if (r.section != null) return k.text(`${key}:section${i}`, x, starts[i] + tall[i] - (k.paper ? 4 : 7), r.section, { class: "say bold", tone: "key", note: false });
-      const cy = k.ease(`${key}:y:${r.id}`, starts[i] + rowH - line / 2), on = hit === String(r.id), dim = (hit != null || o.lit != null) && !on && o.lit !== r.id, go = k.enter(i * 0.5);
+      const cy = k.ease(`${key}:y:${r.id}`, starts[i] + rowH - line / 2), dim = o.lit != null && o.lit !== r.id;
       places[r.id] = cy;
       const roof = cy + line / 2 - rowH, nameY = above ? roof + (k.paper ? 9 : 14) : cy + 4;
-      if (on) k.rect(`${key}:lit`, x - 6, roof, w + 12, rowH, { fill: "faint", opacity: 0.45, rx: 3, note: false });
       const data = (what, value) => ({ kind: "cell", row: plainOf(r.name), column: what || o.xl || key, value: String(value) });
       k.text(`${key}:${r.id}:name`, x, nameY, r.name, { class: cls(r), tone: r.tone || (r.bold ? "key" : "ink"), data: { kind: "cell", row: plainOf(r.name), column: "", value: plainOf(r.name) } });
       if (r.note) k.text(`${key}:${r.id}:note`, x + k.measure(r.name, cls(r)) + 6, nameY, r.note, { class: "say", tone: "muted", note: false });
       if (o.track) k.line(`${key}:${r.id}:track`, left, cy, left + span, cy, { line: "dots", stroke: "faint", note: false });
-      // Blocks that follow each other are one bar: they grow and move as one, and only its two ends are round. Each starts half a unit under the one before, or the page shines through the join.
+      // Blocks that follow each other are one bar: they move as one, and only its two ends are round. Each starts half a unit under the one before, or the page shines through the join.
       const bars = (r.marks || []).filter((m) => m.bar != null && m.bar !== (m.from ?? zero)), meets = (m, side) => bars.some((q) => q !== m && (side === "left" ? reach(q)[1] === reach(m)[0] : reach(q)[0] === reach(m)[1])), base = at(zero);
       let under = null;
       (r.marks || []).forEach((m, j) => {
         const id = `${key}:${r.id}:${j}`, d = k.paper ? 0.62 : 1;
         if (m.bar != null) {
-          const before = meets(m, "left"), after = meets(m, "right"), heel = base + ((m.from == null ? base : k.ease(`${id}:from`, at(m.from))) - base) * go, tip = base + (k.ease(id, at(m.bar)) - base) * go, a = Math.min(heel, tip), bw = Math.abs(tip - heel), bh = (m.h || 11) * d, lap = before && m.opacity == null ? 0.5 : 0;
+          const before = meets(m, "left"), after = meets(m, "right"), heel = m.from == null ? base : k.ease(`${id}:from`, at(m.from)), tip = k.ease(id, at(m.bar)), a = Math.min(heel, tip), bw = Math.abs(tip - heel), bh = (m.h || 11) * d, lap = before && m.opacity == null ? 0.5 : 0;
           if (bw > 0.2) k.rect(id, a - lap, cy - bh / 2, bw + lap, bh, { rx: Math.min(1.5, bw / 2), round: before && after ? "none" : before ? "right" : after ? "left" : null, fill: m.tone || "s4", opacity: m.opacity, data: data(m.name, m.bar) });
           if (m.hatch && bw > 2) k.hatch(`${id}:hatch`, a, cy - bh / 2, bw, bh, { stroke: "paper", step: 4 });
           if (["s4", "s5", "ink", "key", "c5", undefined].includes(m.tone) && (m.opacity ?? 1) > 0.6) under = under ? [Math.min(under[0], a), Math.max(under[1], a + bw)] : [a, a + bw];
@@ -325,7 +313,7 @@ function addParts(k) {
         if (m.link) k.line(id, k.ease(`${id}a`, at(m.link[0])), cy, k.ease(`${id}b`, at(m.link[1])), cy, { stroke: m.tone || "muted", line: m.line || "main", note: false });
         if (m.ci) {
           // Over a strong bar an ink line is lost, so that part is drawn in the page's colour.
-          const a = k.ease(`${id}a`, at(m.ci[0])), b = k.ease(`${id}b`, at(m.ci[1])), [from, to] = under ? under.map((v) => clamp(v, a, b)) : [a, a], c = 3 * d, how = { line: "measure", opacity: go, note: false }, cap = (v) => `M${fixed(v)} ${fixed(cy - c)}V${fixed(cy + c)}`, run = ([p, q]) => `${p === a ? cap(a) : ""}M${fixed(p)} ${fixed(cy)}H${fixed(q)}${q === b ? cap(b) : ""}`, clear = [[a, from], [to, b]].filter(([p, q]) => q > p);
+          const a = k.ease(`${id}a`, at(m.ci[0])), b = k.ease(`${id}b`, at(m.ci[1])), [from, to] = under ? under.map((v) => clamp(v, a, b)) : [a, a], c = 3 * d, how = { line: "measure", note: false }, cap = (v) => `M${fixed(v)} ${fixed(cy - c)}V${fixed(cy + c)}`, run = ([p, q]) => `${p === a ? cap(a) : ""}M${fixed(p)} ${fixed(cy)}H${fixed(q)}${q === b ? cap(b) : ""}`, clear = [[a, from], [to, b]].filter(([p, q]) => q > p);
           if (to > from) k.path(`${id}:in`, run([from, to]), { ...how, stroke: "paper" });
           if (clear.length) k.path(id, clear.map(run).join(""), { ...how, stroke: m.tone || "ink" });
         }
@@ -333,12 +321,10 @@ function addParts(k) {
       });
       if (r.value != null) {
         const ends = (r.marks || []).flatMap((m) => [...(m.bar == null ? [] : reach(m)), m.dot, ...(m.ci || []), ...(m.link || [])]).filter((v) => v != null), vx = o.beside ? k.ease(`${key}:end:${r.id}`, at(Math.max(min, ...ends))) + (k.paper ? 5 : 8) : x + w;
-        k.text(`${key}:${r.id}:value`, vx, cy + 4, String(r.value), { anchor: o.beside ? "start" : "end", class: r.bold ? "bold" : null, tone: o.beside ? (r.bold || on ? "key" : "muted") : dim ? "muted" : "ink", data: data(o.xl, r.value) });
+        k.text(`${key}:${r.id}:value`, vx, cy + 4, String(r.value), { anchor: o.beside ? "start" : "end", class: r.bold ? "bold" : null, tone: o.beside ? (r.bold ? "key" : "muted") : dim ? "muted" : "ink", data: data(o.xl, r.value) });
       }
-      k.hit(`${key}:row:${r.id}`, x, roof, w, rowH);
     });
-    for (const r of things) k.hush(`${key}:${r.id}`, [`${key}:${r.id}`], hit != null && hit !== String(r.id));
-    return { h: top + H - y, at, y: (id) => places[id], lit: hit, left, span, top };
+    return { h: top + H - y, at, y: (id) => places[id], left, span, top };
   };
 
   // What the colours mean: a line of small dots with a grey word each, over the drawing. items: [{id, text, tone}], or tones: [..] with an opacity for the look of a block and dashed: true for that of a line.
@@ -354,42 +340,41 @@ function addParts(k) {
       if (tones) tones.forEach((t, i) => k.rect(`${key}:${id}${i || ""}`, at + i * 6 * d, line - 4 * d, 6 * d, 8 * d, { fill: t, opacity }));
       else if (dashed) k.line(`${key}:${id}`, at, line, at + mark, line, { stroke: tone, dashed: true });
       else k.mark(`${key}:${id}`, ring ? "ring" : "disc", at + r, line, r, { tone });
-      k.text(`${key}:${id}:name`, at + mark + 6 * d, line + 4 * d, text, { class: "say", tone: "muted" });
-      if (value != null) k.text(`${key}:${id}:value`, at + mark + 13 * d + name, line + 4 * d, value, { class: "bold", tone: "key", note: false });
+      const word = k.text(`${key}:${id}:name`, at + mark + 6 * d, line + 4 * d, text, { class: "say", tone: "muted" });
+      const own = value != null ? k.text(`${key}:${id}:value`, at + mark + 13 * d + name, line + 4 * d, value, { class: "bold", tone: "key", note: false }) : null;
+      k.places.push({ id: String(id), text: plainOf(text), parent: word.parentNode, x: at + mark + 13 * d + name, y: line + 4 * d, anchor: "start", static: own });
       at += w + 20 * d;
     }
     return line - y + (k.paper ? 16 : 24);
   };
   // Bars that stand, in groups along a line. groups: [{id, name, of, bars: [{id, name, value, bold, marks}]}], marks as in k.rows: {bar, from, tone, opacity} and {ci}; `of` is a longer name for what pointing brings up.
-  // Each value is written over its bar. Where a page is too narrow for all groups they go into two rows or more. Returns {h, lit, box: {group id: {x, w, y, h}}}.
+  // Each value is written over its bar. Where a page is too narrow for all groups they go into two rows or more. Returns {h, box: {group id: {x, w, y, h}}}.
   k.bars = (key, x, y, w, o) => {
     const { groups, max, min = 0 } = o, { zero, reach } = footing(min, max), d = k.paper ? 0.75 : 1, H = o.h ?? (k.paper ? 92 : 170), apart = 3 * d, valueW = Math.max(0, ...groups.flatMap((g) => g.bars.map((b) => (b.value != null ? k.measure(String(b.value), b.bold ? "bold" : null) : 0)))), most = Math.max(...groups.map((g) => g.bars.length));
     const slim = Math.max(o.barW ?? 22 * d, valueW + (most > 1 ? 1 : 0)), word = Math.max(...groups.flatMap((g) => k.pieces(g.name).map((p) => k.measure(p, "say")))), need = Math.max(most * (slim + apart) + 8 * d, word + 2), cols = clamp(Math.floor(w / need), 1, groups.length), rows = Math.ceil(groups.length / cols), across = Math.ceil(groups.length / rows), gw = w / across;
     // A given barW is kept. Otherwise the bars of a group take about two thirds of its place, up to twice their slim width.
     const barW = o.barW != null || k.paper ? slim : clamp((gw * 0.66) / most - apart, slim, Math.max(slim, 44));
-    const names = groups.map((g) => k.lines(g.name, gw - 2, "say")), foot = (k.paper ? 15 : 20) + Math.max(...names.map((l) => l.length)) * k.leading("say"), head = k.paper ? 12 : 16, tall = head + H + foot, box = {}, hit = k.pointer?.hit?.startsWith(`${key}:group:`) ? k.pointer.hit.slice(key.length + 7) : null;
+    const names = groups.map((g) => k.lines(g.name, gw - 2, "say")), foot = (k.paper ? 15 : 20) + Math.max(...names.map((l) => l.length)) * k.leading("say"), head = k.paper ? 12 : 16, tall = head + H + foot, box = {};
     k.picture(key, x, y, w, rows * tall, o);
     groups.forEach((g, i) => {
       const row = Math.floor(i / across), base = y + row * tall + head + H, mid = x + gw * ((i % across) + 0.5), left = mid - (g.bars.length * (barW + apart) - apart) / 2, at = (v) => base - ((v - min) / (max - min)) * H, zeroY = at(zero);
       box[g.id] = { x: mid - gw / 2, w: gw, y: base - H, h: H };
       if (!(i % across)) k.plot(x, base - H, w, H, { name: key, w, h: H });
       g.bars.forEach((b, n) => {
-        const bx = left + n * (barW + apart), id = `${key}:${g.id}:${b.id}`, blocks = b.marks.filter((m) => m.bar != null), top = Math.max(zero, ...b.marks.flatMap((m) => [...(m.bar == null ? [] : reach(m)), ...(m.ci || [])])), go = k.enter(i * 0.6);
+        const bx = left + n * (barW + apart), id = `${key}:${g.id}:${b.id}`, blocks = b.marks.filter((m) => m.bar != null), top = Math.max(zero, ...b.marks.flatMap((m) => [...(m.bar == null ? [] : reach(m)), ...(m.ci || [])]));
         b.marks.forEach((m, j) => {
           if (m.bar != null) {
-            const lap = m.from != null && m.from !== zero ? 0.5 : 0, heel = zeroY + (at(m.from ?? zero) - zeroY) * go, tip = zeroY + (at(m.bar) - zeroY) * go, down = tip > heel, y0 = Math.max(heel, tip), y1 = Math.min(heel, tip);
+            const lap = m.from != null && m.from !== zero ? 0.5 : 0, heel = at(m.from ?? zero), tip = at(m.bar), down = tip > heel, y0 = Math.max(heel, tip), y1 = Math.min(heel, tip);
             if (y0 - y1 > 0.2) k.rect(`${id}:${j}`, bx, down ? y1 - lap : y1, barW, y0 - y1 + lap, { rx: 1.5, round: m !== blocks.at(-1) ? "none" : down ? "bottom" : "top", fill: m.tone || "s3", opacity: m.opacity, data: { kind: "cell", row: plainOf(g.of || g.name), column: m.name || b.name || b.id, value: String(m.bar) } });
           }
-          if (m.ci) k.whisker(`${id}:ci${j}`, bx + barW / 2, at(m.ci[0]), at(m.ci[1]), { stroke: m.tone || "ink", opacity: go, note: false });
+          if (m.ci) k.whisker(`${id}:ci${j}`, bx + barW / 2, at(m.ci[0]), at(m.ci[1]), { stroke: m.tone || "ink", note: false });
         });
         if (b.value != null) k.text(`${id}:value`, bx + barW / 2, at(top) - (k.paper ? 4 : 6), String(b.value), { anchor: "middle", class: b.bold ? "bold" : null, tone: b.bold ? "key" : "muted", data: { kind: "cell", row: plainOf(g.of || g.name), column: b.name || b.id, value: String(b.value) } });
       });
       if (!(i % across)) k.line(`${key}:base${row}`, x, zeroY, x + w, zeroY, { line: "measure", stroke: "muted", note: false });
       names[i].forEach((t, n) => k.text(`${key}:${g.id}:name:l${n}`, mid, base + (k.paper ? 13 : 18) + n * k.leading("say"), t, { class: "say", anchor: "middle", tone: "ink", of: `${key}:${g.id}:name`, note: false }));
-      k.hit(`${key}:group:${g.id}`, mid - gw / 2, base - H - head, gw, tall);
     });
-    for (const g of groups) k.hush(`${key}:${g.id}`, [`${key}:${g.id}`], hit != null && hit !== String(g.id));
-    return { h: rows * tall - (k.paper ? 6 : 8), lit: hit, box };
+    return { h: rows * tall - (k.paper ? 6 : 8), box };
   };
 
   const sideOf = ({ x, y, w, h }, side, f = 0.5) => ({ top: [x + w * f, y], bottom: [x + w * f, y + h], left: [x, y + h * f], right: [x + w, y + h * f] })[side].concat(side);
@@ -555,13 +540,7 @@ function addParts(k) {
         h = Math.max(h, outer - y + 10);
       }
     });
-    // The box pointed at keeps its arrows and the boxes at their other ends, and the rest steps back. With `trace` it keeps the whole way that leads to it, and what it leads to next.
-    const on = ids.find((id) => k.pointer?.hit === `${key}:${id}`), back = new Set([on]), ahead = new Set([on]);
-    if (on) for (const [set, a, b] of [[back, "to", "from"], [ahead, "from", "to"]]) for (const id of set) if (id === on || (o.trace && set === back)) o.links.forEach((l) => { if (l[a] === id && !(o.trace && l.back)) set.add(l[b]); });
-    const lit = on ? new Set([...back, ...ahead]) : null, joins = (l) => (o.trace ? [back, ahead].some((s) => s.has(l.from) && s.has(l.to)) : l.from === on || l.to === on);
-    for (const id of ids) k.hush(`${key}:${id}`, [`${key}:${id}`], on && !lit.has(id));
-    for (const l of o.links) k.hush(`${key}:${l.from}>${l.to}`, [`${key}:link:${l.from}>${l.to}`], on && !joins(l));
-    return { h, down, box, link, on, lit };
+    return { h, down, box, link };
   };
 
   // parts: [{id, v, label, note, fill, opacity}]; a label sits under its own segment, or on a lead beside it when the segment is thinner.
@@ -586,8 +565,6 @@ function addParts(k) {
       if (p.note) k.text(`${key}:${p.id}:note`, mid, y + h + 30, p.note, { anchor: "middle", tone: "muted", hit: `${key}:${p.id}`, data });
       at += pw;
     }
-    const hit = k.pointer?.hit;
-    for (const p of parts) k.hush(`${key}:${p.id}`, [`${key}:${p.id}`], hit?.startsWith(`${key}:`) && hit !== `${key}:${p.id}`);
     return h + 34;
   };
   // n squares in reading order. fill(i) is a tone or a data colour.

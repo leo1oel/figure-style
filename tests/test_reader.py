@@ -5,7 +5,7 @@ import json
 import re
 
 import pytest
-from conftest import SKILL, STEP, dragged, source
+from conftest import SKILL, STEP, box_of, dragged, source
 
 import figure
 from build import FigureError, embed, load, page
@@ -45,8 +45,14 @@ def test_the_mouse_and_the_arrow_keys_turn_a_scene_and_a_button_turns_it_back(ch
         assert faults == []
 
 
+def playing():
+    meta = load(source("solids"))
+    meta["play"] = {"seconds": 4}
+    return page(meta)
+
+
 def test_a_figure_that_plays_starts_when_seen_and_a_button_holds_it(chromium):
-    with figure.opened(chromium, page(load(SKILL / "examples/clip-flow")), width=798, moving=True) as (tab, faults):
+    with figure.opened(chromium, playing(), width=798, moving=True) as (tab, faults):
         tab.clock.run_for(1000)
         first = tab.evaluate("() => fig.state()")
         tab.clock.run_for(1000)
@@ -60,7 +66,7 @@ def test_a_figure_that_plays_starts_when_seen_and_a_button_holds_it(chromium):
 
 
 def test_a_reader_who_asked_for_less_motion_gets_a_still_figure(chromium):
-    with figure.opened(chromium, page(load(SKILL / "examples/clip-flow")), width=798) as (tab, _):
+    with figure.opened(chromium, playing(), width=798) as (tab, _):
         tab.wait_for_timeout(300)
         assert tab.evaluate("() => fig.state().playing") is False
 
@@ -135,7 +141,7 @@ def test_a_handle_in_the_drawing_is_dragged_and_its_slider_stays_for_the_keyboar
 
 
 def test_figures_put_in_one_post_share_one_script_and_do_not_disturb_each_other(chromium, tmp_path):
-    names = ["clip-models", "pinhole", "compressors"]
+    names = ["clip-models", "pinhole", "compressors", "temperature"]
     for name, text in embed([load(SKILL / "examples" / n) for n in names]).items():
         (tmp_path / name).write_text(text)
     body = "".join(f"<p>words</p>{(tmp_path / f'{n}.html').read_text()}" for n in names)
@@ -153,9 +159,12 @@ def test_figures_put_in_one_post_share_one_script_and_do_not_disturb_each_other(
         # In a post too the figure answers the pointer and its words can be selected, as on the page itself.
         name = tab.locator('#fig-compressors [data-key="way:xz:name"]')
         name.hover()
-        tab.wait_for_function("() => document.querySelector('#fig-compressors [data-hushed]')")
         name.dblclick()
-        assert tab.evaluate("getSelection().toString()") == "xz" and faults == []
+        assert tab.evaluate("getSelection().toString()") == "xz"
+        chart = tab.locator("#fig-temperature svg.draw .plot").first
+        chart.scroll_into_view_if_needed()
+        chart.hover(force=True)
+        assert tab.locator("#fig-temperature line.reading").get_attribute("visibility") == "visible" and faults == []
 
 
 def test_a_figures_words_keep_their_width_on_a_page_that_narrows_its_own_paragraphs(chromium):
@@ -211,7 +220,7 @@ def test_pointing_at_a_mark_explains_it_until_the_pointer_leaves(chromium):
     """The owner: a figure has many details. A mark the drawing says nothing about still answers, with its line in "marks"."""
     with figure.opened(chromium, page(load(source("solids"))), width=798) as (tab, _):
         said = lambda: tab.locator(".live").inner_text()
-        resting, mark = said(), tab.locator('svg.draw [data-key="bracket"]').first.bounding_box()
+        resting, mark = said(), box_of(tab, 'svg.draw [data-key="bracket"]')
         tab.mouse.move(mark["x"] + mark["width"] / 2, mark["y"] + mark["height"] - 6)
         assert said() == json.loads((source("solids") / "figure.json").read_text())["marks"]["bracket"] != resting
         tab.mouse.move(2, 2)
@@ -240,16 +249,12 @@ def test_the_title_of_a_caption_in_print_is_bold_as_a_whole_and_ends_once(says, 
     assert figure.caption_of({"says": says}) == title
 
 
-def test_standing_bars_grow_in_when_the_reader_gets_there(tmp_path, chromium):
-    """The owner: a web page may move; standing bars come in as k.rows does."""
+def test_standing_bars_stand_at_their_height_when_first_seen(tmp_path, chromium):
+    """The owner: motion is for understanding, not for its own sake, so nothing grows in on arrival."""
     (tmp_path / "figure.json").write_text(json.dumps({"says": "s", "caption": "c"}))
-    (tmp_path / "figure.js").write_text("""function draw(k) { return k.bars("b", 0, 0, k.W, { max: 10, groups: [{ id: "g", name: "g", bars: [{ id: "a", marks: [{ bar: 8 }] }] }] }).h + 10; }""")
-    tall = """() => document.querySelector('[data-key="b:g:a:0"]')?.getBBox().height ?? 0"""
+    (tmp_path / "figure.js").write_text("""function draw(k) { return k.bars("b", 0, 0, k.W, { max: 10, h: 100, groups: [{ id: "g", name: "g", bars: [{ id: "a", marks: [{ bar: 8 }] }] }] }).h + 10; }""")
     with figure.opened(chromium, page(load(tmp_path)), width=798, moving=True) as (tab, _):
-        tab.clock.run_for(200)
-        early = tab.evaluate(tall)
-        tab.clock.run_for(2000)
-        assert 0 < early < tab.evaluate(tall) * 0.9
+        assert tab.evaluate("""() => document.querySelector('[data-key="b:g:a:0"]').getBBox().height""") == pytest.approx(80, abs=0.5)
 
 
 def test_one_table_beside_a_drawing_with_tabs_is_written_once(tmp_path, chromium):

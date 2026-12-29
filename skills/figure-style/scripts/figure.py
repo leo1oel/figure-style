@@ -170,6 +170,24 @@ def tables(tab, meta: dict, name: str, column: str, pictures: Path | None = None
     return out, faults
 
 
+# What a hand brings up: [what is written and drawn, how it is shaded]. A tint behind words is shade, so filled boxes count only there.
+SHOWN = """() => {
+  const svg = document.querySelector(".fgs svg.draw"), live = document.querySelector(".fgs .live");
+  if (!svg) return ["", ""];
+  const all = [...svg.querySelectorAll("*")], seen = all.filter((n) => n.getAttribute("visibility") !== "hidden");
+  const drawn = seen.filter((n) => n.tagName === "text" || n.tagName === "image" || (n.matches("path,line,circle,ellipse,polygon,polyline") || (n.tagName === "rect" && n.style.fill === "none")));
+  const what = drawn.map((n) => [n.tagName, n.tagName === "text" ? n.textContent : "", ...["d", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "width", "height", "points", "href", "transform"].map((a) => n.getAttribute(a))]);
+  return [JSON.stringify([live?.textContent ?? "", what]), JSON.stringify(all.map((n) => [n.tagName, n.getAttribute("style"), n.getAttribute("class"), n.getAttribute("opacity"), n.getAttribute("r")]))];
+}"""
+
+# Where along a chart the grey line is tried.
+ALONG = (0, 0.25, 0.5, 0.75, 1)
+
+
+def along(charts: list[dict]) -> list[dict]:
+    return [{"x": x0 + (x1 - x0) * part, "y": (y0 + y1) / 2, "hit": None, "key": None} for x0, y0, x1, y1 in (c["box"] for c in charts) for part in ALONG]
+
+
 def check(meta: dict, column: str) -> list[str]:
     style = json.loads((SKILL / "style.json").read_text())
     paper, web = on_paper(meta), on_web(meta)
@@ -208,10 +226,16 @@ def check(meta: dict, column: str) -> list[str]:
             return False
 
     def hovered(tab, where, points, turned=False):
+        points = points + along(tab.evaluate("() => window.fig.reads()"))
+        tab.evaluate("() => window.fig.point(null)")
+        words, shade = tab.evaluate(SHOWN)
         for point in points:
             here = f"{where}, pointing at {point['hit'] or f'{point['x']:.0f},{point['y']:.0f}'}"
             if drew(here, lambda: tab.evaluate("p => window.fig.point(p)", point)):
                 judge(tab, here, turned=turned)
+                now = tab.evaluate(SHOWN)
+                if now[0] == words and now[1] != shade:
+                    note(["pointing only changes how dark things are, which tells the reader nothing new; show a number or a line there, or leave the figure still"], here)
         tab.evaluate("() => window.fig.point(null)")
 
     given: set[str] = set()
@@ -278,7 +302,19 @@ def check(meta: dict, column: str) -> list[str]:
     return folded([f"[{where}] {message}" for message, where in found.items()])
 
 
-SWEEP = """([settings, clash]) => { const read = eval(clash); return settings.map((s) => { try { window.fig.go(s); return read(); } catch { return []; } }); }"""
+SWEEP = """([settings, clash, along]) => {
+  const read = eval(clash);
+  return settings.map((s) => {
+    try {
+      window.fig.go(s);
+      const found = read();
+      // With the grey line in each of its places, its number and its values stand clear too.
+      for (const { box: [x0, y0, x1, y1] } of window.fig.reads()) for (const part of along) { window.fig.at({ x: x0 + (x1 - x0) * part, y: (y0 + y1) / 2 }); found.push(...read()); }
+      window.fig.at(null);
+      return found;
+    } catch { return []; }
+  });
+}"""
 
 
 def swept(b, source: str, meta: dict, note) -> None:
@@ -301,7 +337,7 @@ def swept(b, source: str, meta: dict, note) -> None:
             if stage in seen:
                 continue
             seen.add(stage)
-            for setting, found in zip(settings, tab.evaluate(SWEEP, [settings, CLASH]), strict=True):
+            for setting, found in zip(settings, tab.evaluate(SWEEP, [settings, CLASH, ALONG]), strict=True):
                 at = ", ".join(f"{k} {v:g}" if isinstance(v, float) else f"{k} {v}" for k, v in setting.items())
                 note(rules.pressed(found, turned=False), f"{width} wide{f', {at}' if at else ''}")
 

@@ -6,7 +6,7 @@
   const cols = Math.ceil(f.width / CELL), rows = Math.ceil(f.height / CELL), used = Array.from({ length: rows }, () => new Uint8Array(cols));
   const cell = (v, most) => Math.min(most - 1, Math.max(0, Math.floor(v / CELL)));
   const use = (x0, y0, x1, y1) => { for (let j = cell(y0, rows); j <= cell(y1, rows); j++) used[j].fill(1, cell(x0, cols), cell(x1, cols) + 1); };
-  const marks = [...svg.querySelectorAll("path,rect,circle,image,text,line,ellipse,polygon,polyline")].filter((n) => !n.closest("clipPath,defs") && !n.classList.contains("hit")).map((n) => {
+  const marks = [...svg.querySelectorAll("path,rect,circle,image,text,line,ellipse,polygon,polyline")].filter((n) => !n.closest("clipPath,defs") && !n.classList.contains("hit") && !n.classList.contains("reading")).map((n) => {
     const b = n.getBoundingClientRect();
     return { n, tag: n.tagName, s: getComputedStyle(n), key: n.closest("[data-key]")?.getAttribute("data-key"), box: [b.left - f.left, b.top - f.top, b.right - f.left, b.bottom - f.top] };
   });

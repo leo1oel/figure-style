@@ -1,0 +1,160 @@
+"""Intent: the owner asked that wherever curves share axes a grey line goes with the pointer and shows the value of each
+where it crosses them, with no delay behind the hand; that a click answers at once; and that where values are read,
+nothing lies on anything else."""
+
+import json
+
+import pytest
+from conftest import SKILL
+from hypothesis import HealthCheck, given, seed, settings
+from hypothesis import strategies as st
+
+import figure
+from build import load, page
+
+# Two curves that cross, named at their ends. The plot starts at 40 and is 140 narrower than the drawing, which is 750 wide on a page of 798.
+CROSSING = """const ax = k.axes("c", { x: 40, y: 30, w: k.W - 140, h: 200, xd: [0, 10], yd: [0, 1], xt: [0, 5, 10], yt: [0, 0.5, 1], say: (v) => v.toFixed(2) });
+  k.curve("c:up", ax, [[0, 0], [10, 1]], { name: "up" }); k.curve("c:down", ax, [[0, 1], [10, 0]], { name: "down", stroke: "c2" });
+  k.ends("n", ax.x + ax.w + 7, [{ id: "up", y: ax.y + 20, text: "up" }, { id: "down", y: ax.y + 180, text: "down" }]); return 270;"""
+
+# What the page shows, read in the same task as the event that moved the pointer: nothing that waits for a frame, a timer or a spring can have run.
+MOVED = """([x, y]) => {
+  const svg = document.querySelector("svg.draw"), r = svg.getBoundingClientRect();
+  svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+  const shown = (q) => [...svg.querySelectorAll(q)].filter((n) => n.getAttribute("visibility") !== "hidden");
+  return { line: shown("line.reading").map((n) => +n.getAttribute("x1")), dots: shown("circle.reading.cursor").map((n) => [+n.getAttribute("cx"), +n.getAttribute("cy")]),
+    values: shown("text.reading").map((n) => n.textContent).filter(Boolean) };
+}"""
+
+
+@pytest.mark.parametrize("width", [343, 592, 798])
+def test_a_recorded_hand_is_followed_in_each_of_its_own_events(drawn, width):
+    """The owner: lines shown on hover must reach the mouse at once, as if stuck to the hand."""
+    trace = json.loads((SKILL.parents[1] / "tests/fixtures/hand-track.json").read_text())["x"]
+    tab = drawn(CROSSING, width)
+    wide = tab.evaluate("document.querySelector('svg.draw').viewBox.baseVal.width") - 140
+    for share in trace:
+        x = 40 + share * wide
+        seen = tab.evaluate(MOVED, [x, 120])
+        assert seen["line"] == pytest.approx([x], abs=0.05), share
+        assert [d for dot in seen["dots"] for d in dot] == pytest.approx([x, 230 - share * 200, x, 30 + share * 200], abs=0.6), share
+
+
+@pytest.mark.parametrize("share, values", [(0.3, ["≈0.30", "≈0.70", "3"]), (0.995, ["1.00", "0.00", "10"])], ids=["between points", "within reach of a point"])
+def test_a_value_between_measured_points_is_marked_as_near(drawn, share, values):
+    """The approved design: a value between two measured points carries ≈, and near a point the measured value stands."""
+    tab = drawn(CROSSING)
+    assert sorted(tab.evaluate(MOVED, [40 + share * 610, 120])["values"]) == sorted(values)
+
+
+def test_a_category_axis_is_read_one_category_at_a_time(drawn):
+    tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 2], yd: [0, 1], xt: [0, 1, 2], yt: [0, 1], fx: (v) => ["low", "mid", "high"][v] });
+      k.curve("a", ax, [[0, 0.2], [1, 0.5], [2, 0.8]]); return 270;""")
+    seen = tab.evaluate(MOVED, [260, 120])
+    assert seen["line"] == [340] and "mid" in seen["values"]
+
+
+def test_curves_drawn_by_hand_on_axes_are_read_too(drawn):
+    """The owner: sometimes there is no line at all. Curves stroked with k.path had none."""
+    tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1] });
+      for (const [id, f] of [["a", (t) => t * t], ["b", (t) => 1 - t * t]]) k.path("own:" + id, "M" + Array.from({ length: 61 }, (_, i) => ax.px(i / 60) + " " + ax.py(f(i / 60))).join("L"), { stroke: "s5" });
+      return 270;""")
+    assert [d for dot in tab.evaluate(MOVED, [340, 120])["dots"] for d in dot] == pytest.approx([340, 180, 340, 80], abs=0.6)
+
+
+def test_two_charts_of_one_x_axis_are_read_together(drawn):
+    tab = drawn("""for (const [id, x] of [["a", 40], ["b", 440]]) { const ax = k.axes(id, { x, y: 30, w: 300, h: 160, xd: [0, 10], yd: [0, 1], xt: [0, 10], yt: [0, 1], xl: "step" }); k.curve(id + ":c", ax, [[0, 0], [10, 1]]); } return 240;""")
+    assert sorted(tab.evaluate(MOVED, [190, 100])["line"]) == pytest.approx([190, 590], abs=0.05)
+
+
+def test_arrow_keys_step_a_fortieth_and_escape_leaving_and_looking_away_clear(drawn):
+    """The approved design: the reading answers the keyboard, and goes as soon as the reader does."""
+    tab = drawn(CROSSING)
+    svg, line = tab.locator("svg.draw"), tab.locator("line.reading")
+    at = lambda: None if line.get_attribute("visibility") == "hidden" else float(line.get_attribute("x1"))
+    svg.press("ArrowRight")
+    assert at() == 40
+    svg.press("ArrowRight")
+    assert at() == pytest.approx(40 + 610 / 40, abs=0.05)
+    svg.press("Escape")
+    assert at() is None
+    svg.press("ArrowLeft")
+    assert at() == 650
+    svg.evaluate("n => n.blur()")
+    assert at() is None
+    frame = svg.bounding_box()
+    tab.mouse.move(frame["x"] + 300, frame["y"] + 100)
+    assert at() == 300
+    tab.mouse.move(frame["x"] + 300, frame["y"] + frame["height"] + 40)
+    assert at() is None
+
+
+def test_a_click_glides_within_a_fifth_of_a_second_and_a_drag_does_not_glide(tmp_path):
+    """The owner: after a click things answer at once; what a hand drags is where the hand is."""
+    meta = {"says": "s", "caption": "c", "tabs": [{"id": "a", "label": "one"}, {"id": "b", "label": "two"}], "slider": {"label": "n", "values": [1, 4], "start": 1}}
+    (tmp_path / "figure.json").write_text(json.dumps(meta))
+    (tmp_path / "figure.js").write_text("""function draw(k) { k.rect("bar", 10, 20, k.ease("w", (k.tab === "a" ? 50 : 250) * k.value), 20); return 280; }""")
+    with figure.browser() as b, figure.opened(b, page(load(tmp_path)), width=1200, moving=True) as (tab, faults):
+        wide = lambda: float(tab.locator('svg.draw [data-key="bar"]').get_attribute("width"))
+        tab.clock.run_for(100)
+        tab.get_by_role("tab", name="two").click()
+        tab.clock.run_for(32)
+        assert 50 < wide() < 250
+        tab.clock.run_for(168)
+        assert wide() == 250
+        rail = tab.locator(".rail input").bounding_box()
+        tab.mouse.move(rail["x"] + 2, rail["y"] + rail["height"] / 2)
+        tab.mouse.down()
+        tab.mouse.move(rail["x"] + rail["width"] - 1, rail["y"] + rail["height"] / 2, steps=4)
+        tab.mouse.up()
+        tab.clock.run_for(16)
+        assert wide() == 1000 and faults == []
+
+
+@seed(2026)
+@settings(max_examples=40, deadline=None, database=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(width=st.sampled_from([343, 480, 592, 640, 798]), curves=st.lists(st.lists(st.integers(0, 100), min_size=2, max_size=9), min_size=2, max_size=5), share=st.floats(0, 1))
+def test_anywhere_on_a_chart_the_line_and_dots_are_on_the_pointer_and_no_word_lies_on_another(drawn, width, curves, share):
+    """The owner: each crossing shows its value. At any width and place the line is the pointer's, the dots are on the curves and words stay apart."""
+    names = [f"model {i}" for i in range(len(curves))]
+    tab = drawn(f"""const ax = k.axes("c", {{ x: 40, y: 30, w: k.W - 160, h: 200, xd: [0, 1], yd: [0, 100], xt: [0, 0.5, 1], yt: [0, 100] }});
+      {json.dumps(curves)}.forEach((ys, i) => k.curve("c:" + i, ax, ys.map((v, j) => [j / (ys.length - 1), v]), {{ name: "model " + i }}));
+      k.ends("n", ax.x + ax.w + 7, {json.dumps(names)}.map((text, i) => ({{ id: String(i), text, y: ax.y + 20 + 24 * i }}))); return 270;""", width)
+    wide = tab.evaluate("document.querySelector('svg.draw').viewBox.baseVal.width") - 160
+    x = 40 + share * wide
+    seen = tab.evaluate(MOVED, [x, 120])
+    assert seen["line"] == pytest.approx([x], abs=0.05)
+
+    def height(ys):
+        i = min(int(share * (len(ys) - 1)), len(ys) - 2)
+        t = share * (len(ys) - 1) - i
+        return 230 - 2 * (ys[i] + (ys[i + 1] - ys[i]) * t)
+
+    assert [y for _, y in seen["dots"]] == pytest.approx([height(ys) for ys in curves], abs=0.6)
+    boxes = tab.evaluate("""() => [...document.querySelectorAll("svg.draw text")].filter((n) => n.textContent && n.getAttribute("visibility") !== "hidden").map((n) => { const b = n.getBBox(); return [n.textContent, b.x, b.y, b.x + b.width, b.y + b.height]; })""")
+    pressed = [(a[0], b[0]) for i, a in enumerate(boxes) for b in boxes[i + 1 :] if a[1] < b[3] and b[1] < a[3] and a[2] + 2 < b[4] and b[2] + 2 < a[4]]
+    assert not pressed, pressed
+
+
+def checked(tmp_path, js, meta=None):
+    (tmp_path / "figure.json").write_text(json.dumps({"says": "s", "caption": "c"} | (meta or {})))
+    (tmp_path / "figure.js").write_text("function draw(k) {" + js + "}")
+    return figure.check(load(tmp_path), "3.25in")
+
+
+def test_check_names_curves_that_no_grey_line_reads(tmp_path):
+    """The approved design: make fails where curves share a chart and no grey line reads them."""
+    found = checked(tmp_path, """for (const [id, f] of [["a", (t) => t * t], ["b", (t) => 1 - t * t]]) k.path("own:" + id, "M" + Array.from({ length: 61 }, (_, i) => (60 + 500 * i / 60) + " " + (230 - 200 * f(i / 60))).join("L"), { stroke: "s5" }); return 280;""")
+    assert any("share a chart that no grey line reads" in p for p in found), found
+
+
+def test_check_refuses_pointing_that_only_changes_how_dark_things_are(tmp_path):
+    """The owner: a hover that only lights or dims is no use."""
+    found = checked(tmp_path, """const on = k.pointer?.hit; for (const i of [0, 1, 2]) k.rect("box:" + i, 60 + 200 * i, 40, 120, 80, { fill: "s4", opacity: on && on !== "box:" + i ? 0.3 : 1, hit: "box:" + i }); return 280;""")
+    assert any("only changes how dark things are" in p for p in found), found
+
+
+def test_check_passes_a_figure_that_stays_still_under_the_pointer(tmp_path):
+    """The owner: no interaction is not a fault."""
+    found = checked(tmp_path, """for (const i of [0, 1, 2]) k.rect("box:" + i, 60 + 200 * i, 40, 120, 80, { fill: "s4", hit: "box:" + i }); return 280;""")
+    assert not [p for p in found if "pointing" in p or "grey line" in p], found
