@@ -101,7 +101,7 @@ function mountReading(svg) {
     }
     const held = at && charts.find((c) => c.key === at.key);
     charts.forEach(rest);
-    if (held) show(held, held.x + held.w * ((at.x - xOf(held, held.x)) / (xOf(held, held.x + held.w) - xOf(held, held.x))), at.x);
+    if (held) show(held, held.px(at.x), at.x);
     else at = null;
   }
 

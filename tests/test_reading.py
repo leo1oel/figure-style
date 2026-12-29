@@ -54,6 +54,30 @@ def test_a_category_axis_is_read_one_category_at_a_time(drawn):
     assert seen["line"] == [340] and "mid" in seen["values"]
 
 
+@pytest.mark.parametrize("key", ["pointer", "keys"])
+def test_a_redraw_puts_the_reading_back_where_it_was_on_a_log_axis(tmp_path, key):
+    """The owner: the grey line and its values are of the x under the pointer, which a redraw does not move."""
+    (tmp_path / "figure.json").write_text(json.dumps({"says": "s", "caption": "c", "tabs": [{"id": "a", "label": "one"}, {"id": "b", "label": "two"}]}))
+    (tmp_path / "figure.js").write_text("""function draw(k) { const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [1, 10000], xlog: true, yd: [0, 4], xt: [1, 100, 10000], yt: [0, 4] });
+      k.curve("a", ax, [1, 10, 100, 1000, 10000].map((x, i) => [x, i])); return 270; }""")
+    with figure.browser() as b, figure.opened(b, page(load(tmp_path)), width=798) as (tab, faults):
+        svg = tab.locator("svg.draw")
+        if key == "pointer":
+            frame = box_of(tab, "svg.draw")
+            tab.mouse.move(frame["x"] + 490, frame["y"] + 120)
+        else:
+            svg.press("ArrowLeft")
+            for _ in range(10):
+                svg.press("ArrowLeft")
+        read = """() => [+document.querySelector("line.reading").getAttribute("x1"), ...[...document.querySelectorAll("text.reading")].map((n) => n.textContent).filter(Boolean)]"""
+        before = tab.evaluate(read)
+        assert before[0] == pytest.approx(490, abs=0.05)
+        tab.evaluate("""() => { window.was = document.querySelector("line.reading"); document.querySelectorAll('[role="tab"]')[1].click(); }""")
+        tab.wait_for_function("document.querySelector('line.reading') !== window.was")
+        after = tab.evaluate(read)
+        assert after[0] == pytest.approx(before[0], abs=0.05) and after[1:] == before[1:] and faults == []
+
+
 def test_curves_drawn_by_hand_on_axes_are_read_too(drawn):
     """The owner: sometimes there is no line at all. Curves stroked with k.path had none."""
     tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1] });
