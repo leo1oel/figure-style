@@ -20,7 +20,7 @@ function page(k, n) {
   if (p && p.x >= 0 && p.x < P && p.y >= 0 && p.y < P) { at = [p.x / P, p.y / P]; i = Math.floor(at[1] * n) * n + Math.floor(at[0] * n); }
   else if (p?.hit?.startsWith("token:")) { const t = +p.hit.slice(6); if (t < n * n) { i = t; at = [((t % n) + 0.5) / n, (Math.floor(t / n) + 0.5) / n]; } }
   const chosen = i ?? Math.floor(k.data.clock[1] * n) * n + Math.floor(k.data.clock[0] * n), c = chosen % n, r = Math.floor(chosen / n);
-  const [ax, ay] = at.map((v, j) => k.ease("lens" + j, Math.min(1 - ZOOM, Math.max(0, v - ZOOM / 2))));
+  const [ax, ay] = at.map((v) => Math.min(1 - ZOOM, Math.max(0, v - ZOOM / 2)));
 
   k.image("photo", "station", 0, 0, P, P, { pixels: [side, side] });
   k.cuts("cut", 0, 0, P, P, n, n);

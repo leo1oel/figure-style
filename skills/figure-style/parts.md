@@ -16,18 +16,16 @@ function draw(k) {
 
 ## What `k` knows
 
-- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, and while the figure is being marked up).
+- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, while the figure is being marked up, and on a chart the grey line reads, unless the pointer is on a `k.hit` or figure.json has `"point"`).
 - `k.t(key, {name: value})` a string.
 - `k.say(html)` the sentence under the figure; `<b>` sets a number in the mono.
   Put words that come from the data through `k.html(string)`, or a name such as `<s>` vanishes as a tag.
   Say more when `k.pointer` is on something, only where it adds to what is drawn; with `"point"` in figure.json, a mark you say nothing new about gives the mark's own explanation.
 - `k.sayings([html, …])` all that `k.say` may come to say, so its line has room for the longest from the start and nothing below moves.
-- `k.ease(name, target, {from, slow})` follows the target on a spring, so give it anything the slider or a tab moves.
-  `k.enter(i)` goes 0 to 1 once on arrival.
+- `k.ease(name, target)` glides to the target in 0.18 s after a click on a tab or the table's head, so give it what a tab moves.
+  While the reader drags, and while the figure plays, it returns the target at once.
 - `k.measure(string, class)` a width; `k.lines(string, w, class)` the lines it breaks into, `k.pieces(string)` what a line may break between, `k.leading(class)` from one line to the next.
 - `k.hit(id, x, y, w, h)` an invisible target for `k.pointer.hit`, drawn after what it lies over.
-- `k.hush(name, keys, on)` steps marks back while `on`: shapes fade toward the page and words no paler than a muted one.
-  `keys` are whole data-keys or their beginnings up to a colon, `name` is one of your own for each call, and it goes after the marks are drawn.
 - `k.grip(id, x, y, (px, py) => value, cursor)` a knob in the drawing that sets the slider, taken hold of within 15 of its middle; on a phone it takes the finger and the rest of the figure still scrolls.
   On a page being marked up it still drags, and a stroke from anywhere else is a mark.
   `cursor` is `"ew-resize"` unless it moves another way, such as `"ns-resize"`.
@@ -61,8 +59,7 @@ Later marks cover earlier ones.
 
 ## Charts
 
-- `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, xlog, ylog})` returns `px(v)`, `py(v)`, `xAt(px)`, `over` (the x under the pointer) and `near(values)`.
-  An upright line follows the pointer to the nearest point of the first curve drawn and each curve rings its point there; `stops: [x, …]` says where it may stand instead, and `follow: false` leaves it out, for a chart that draws its own.
+- `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, say, stops, xlog, ylog})` returns `px(v)`, `py(v)`, `xAt(px)`, `yAt(py)`.
   It needs 24 above and 38 below, or 23 below when `xu: "step"`, a short word before the first number of the x axis, takes the place of `xl`.
   Each value of `yt` gets its number and its grid line, so without `yt` the chart has neither.
   `grid: false` keeps the numbers of `yt` and takes only the lines off; without `yt` it changes nothing, and `make` says so.
@@ -79,6 +76,11 @@ Later marks cover earlier ones.
   }
   ```
 
+  The grey line reads each curve of the chart: `say(v)` writes a value where `fy` is too coarse for one, such as `"2.4%"` on an axis of whole tens.
+  Between measured points, those with dots or a curve of at most 12, the value has `≈` before it; within 5 units of one it is the measured number.
+  `fx` writes the x under the axis.
+  `stops: [x, …]` makes the line step between these x, as it does by itself where `fx` turns every tick into a word.
+  Charts with the same `xl`, `xd` and `xlog` are read together.
 - `curve(key, ax, [[x, y], …], {name, stroke, dots, ci: [[lo, hi], …], band: true})`; `null` among the points is a gap.
   `ci` has a pair for each point and puts a whisker on it; `band: true` draws it as a pale band, for one curve with too many points for whiskers.
   `line: "ref"` makes it a level to compare with.
@@ -89,21 +91,23 @@ Later marks cover earlier ones.
   An item's `value` is written after its word, in the room of `room`, the widest value it may come to, so nothing moves when it appears.
   `ring: true` makes a dot a ring, `dashed: true` a piece of line, `tones: ["s3", "c1"]` a block of those colours, with `opacity: 0.35` for the paler end of a bar.
   Returns the height to leave before the chart.
+  An item whose `id` or word is that of a series shows that series' value there while the chart is read, so give it `room`.
 - `ends(key, x, [{id, y, text, tone, value}], {class, gap, anchor, under})` names curves at their ends, pushed apart.
-  `value` is written in bold after the name, or on a line of its own with `under: true`, which needs a `gap` of about 34.
+  `value` is written in bold after the name (before it with `anchor: "end"`), or on a line of its own with `under: true`, which needs a `gap` of about 34.
+  A name whose `id` or word is that of a series shows that series' value in the same place while the chart is read, so keep that room free.
+  A curve with no name beside it has its value set above the chart.
 - `rows(key, x, y, w, {rows: [{id, name, note, bold, value, marks}], max, min, ticks, fmt, track, beside, nameW, valueW, rowH})`: one line per thing in the order given; rows glide when the order changes.
   `beside: true` writes each value where its marks end, which leaves no work for `ticks`; without it the values stand in a column at the right, for comparing them with each other.
   Long names go above their marks by themselves; `{section: "…"}` among the rows heads a group.
   `marks` are drawn in order: `{bar, from, tone, hatch, h, opacity}`, `{dot, tone, ring}`, `{link: [a, b]}`, `{ci: [lo, hi]}`.
   A bar stands on zero, so with `min` below zero a negative one goes the other way.
   One that starts `from` where another ends joins it without a seam.
-  Returns `h`, `at(v)`, `y(id)`, `lit` (the row pointed at).
-  The row pointed at stays lit and the others step back, as do the groups of `bars` and the parts of `split`.
+  Returns `h`, `at(v)`, `y(id)`.
 - `bars(key, x, y, w, {max, min, h, groups: [{id, name, bars: [{id, name, value, bold, marks}]}]})`: bars that stand, for two or three to compare within each group; `marks` are `{bar, from, tone, opacity}` and `{ci: [lo, hi]}`, `value` is written over its bar.
   `h` is how tall the bars' room is (170 on the web, 92 in print) and `barW` a bar's width; without it the bars widen with the figure.
   A group's `of` is its longer name, for notes and pointing.
   Groups that do not fit go on in another row.
-  Returns `h`, `box[id]` (`{x, y, w, h}` of a group), `lit`.
+  Returns `h`, `box[id]` (`{x, y, w, h}` of a group).
 - `panels(key, x, y, w, {n, h, cols, min, gap}, (box, i) => …)`: several small charts side by side, one picture.
   Returns the height.
 - `split(key, x, y, w, [{id, v, label, note, fill}], {h})` a whole divided.
@@ -129,8 +133,7 @@ It runs down once the columns no longer fit; `gapX` and `gapY` set the space bet
 - `links: [{from, to, label, stroke, dashed, kind, back: true, end: "stop"}]`; `back` goes round the outside, for what returns to an earlier step, passing beside any box in its way; `sides: ["right", "left"]` fixes where an arrow leaves and arrives, as long as that way crosses no other box; where it would, as sides chosen for a wide page can on a phone, the arrow finds its own way.
   Running down, the space between two boxes widens to fit the word on the arrow across it.
 - `groups: [{id, title, of: [ids]}]` a frame round some nodes.
-- The box pointed at stays lit with its arrows and the boxes at their other ends; `trace: true` keeps the whole way that leads to it and what it leads to next, for a pipeline.
-- Returns `h`, `on` (the box pointed at), `lit` (those kept), `down` (whether it ran down), `box[id]` and `link["a>b"].at(t)`, the point a share `t` along, for something that travels: `k.circle("pulse", ...f.link["a>b"].at(t), 4, {fill: "accent", note: false})`.
+- Returns `h`, `down` (whether it ran down), `box[id]` and `link["a>b"].at(t)`, the point a share `t` along, for something that travels: `k.circle("pulse", ...f.link["a>b"].at(t), 4, {fill: "accent", note: false})`.
 - `node(key, x, y, w, {title, body, h, fill})` and `link(key, a.at("right"), b.at("left"), {label, via})` are the same by hand.
 
 ## Scenes
@@ -143,7 +146,7 @@ What is nearer covers what is farther, from every angle.
 - Sheets and lines: `s.face(id, points)`, `s.surface(id, (u, v) => [x, y, z], {n, tone, mesh})`, `s.line(id, points)`, `s.arrow(id, a, b, {stroke, dashed, kind})`, `s.dot(id, p, {r})`, `s.floor(z, {key, area, step})` for the ground with shadows.
 - Words: `s.label(id, p, name, {note, side: "top"})` with a lead, dashed while its end is hidden; `s.dim(id, a, b, "12 cm", {off: [x, y, z], side})`.
   On a phone the names become numbers with a list.
-- A scene stays as it is under the pointer unless you read `k.pointer` and `k.hush` what is beside the point, as the `pinhole` example does for its rays.
+- A scene stays as it is under the pointer unless you read `k.pointer` and draw what pointing there shows.
 - `s.place({at, rx, ry, rz}, () => …)` moves or turns what is built inside.
 - `o`: `fill`, `stroke`, `line`, `dashed`, `glass: true` (see-through), `flat: true` (no shading), `edge: false`, `hit`, `data`.
 - Solids may touch but not pass through each other; sheets and lines may pass through anything, except a sheet through a ball.

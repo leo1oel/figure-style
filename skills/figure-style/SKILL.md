@@ -64,7 +64,7 @@ One command turns the folder into every output and checks it.
 | how something changes with a quantity | curves, named where they end | `k.axes`, `k.curve`, `k.ends`; `k.series` for several with intervals | `temperature` |
 | who is ahead, by how much, how sure | a bar per thing from zero, sorted, with its whisker | `k.rows` | `compressors` |
 | how two or three compare on each of several things | standing bars in groups, with a legend | `k.bars`, `k.legend` | `compressors` |
-| what happens in what order, what feeds what | boxes and arrows | `k.flow` | `clip-flow` |
+| what happens in what order, what feeds what | boxes and arrows, still | `k.flow` | `clip-flow` |
 | exact values to look up or compare | a real table | `"table"` | `clip-models` |
 | what a model reads, says or does to a picture | the real text or picture, marked | `k.prose`, `k.image`, `k.cuts` | `tokens` |
 | how a whole divides, before and after, who sees whom, an angle | a bar, two joined columns, a grid, the angle | `k.split`, `k.line`, `k.rect` | `six-ways` |
@@ -82,22 +82,26 @@ What does not fit goes to the text around the figure, its caption or a second fi
 
 ## Hands on
 
-A figure on the web answers the pointer: what is pointed at stays lit with what belongs to it, the rest steps back, and it all returns when the pointer leaves.
-[wheresryan.sh](https://www.wheresryan.sh) does this well, and no line under the figure asks for it.
+Before a figure answers the reader's hand, ask what pointing, dragging or a tab lets them see that the still picture does not: the value between two labelled ones, where each of five curves stands at one x, which token a piece of a photo is, the other face of a box.
+Build that answer where there is one, and draw the figure still where there is none; a still figure is a finished one.
+No line under the figure asks the reader to point.
 
-- **What the parts do by themselves**: `k.rows`, `k.bars`, `k.split`, `k.flow` and a real table light what is pointed at.
-  On a chart made with `k.axes` and `k.curve`, an upright line follows the pointer.
-- **What you write**: where a drawing is your own, decide for each mark what belongs to it and step the rest back with `k.hush`.
-  Read the values at the line out beside the curves' names (`k.ends`) or in the legend (`k.legend`), in room kept for them, so nothing moves or covers anything when they appear.
-  A part that has nothing to do with the rest, such as an angle or one marked sentence, stays still.
+- **A chart reads itself.** On every chart made with `k.axes`, a grey line stays under the pointer, with a ringed dot where it crosses each curve, that x under the axis and each curve's value beside its name.
+  Curves you stroke with `k.path` inside the chart are read too.
+  Your part is to name the curves, with `k.ends` or `k.legend` under the series' id, and to keep room for a value beside each name.
+  Categories on the x axis are read one at a time, and charts that share an x axis are read together.
+- **What you write**: in a drawing of your own, read `k.pointer` and show the thing pointing is for, a number, a line or the piece itself, in room kept for it, so nothing moves or covers anything when it appears.
+  Making the other marks paler or darker shows nothing new, and `make` refuses it.
 - **A line of words that pops up**, when a mark holds something worth asking for and too much to write beside it: which check a try failed, the arithmetic behind a value.
   Say it with `k.say` only where it adds to what is drawn.
   `"point"` in figure.json holds what that line reads while nothing is pointed at, and with it a mark the drawing says nothing about answers with its line in "marks"; leave it out otherwise, and never write a general one such as "Point at anything to see what it is".
 - **A slider or a drag**, when moving it shows something one still picture cannot: a new part appears, a choice flips past a threshold, several linked things change together, a scene turns to show what was hidden.
-  A control that only reads values off a chart is not one of these.
+  Reading values off a chart is the grey line's work, not a slider's.
   Put the handle where the change happens, `k.grip`, with `"handle": true` on the slider: the bar under the drawing then leaves the page, and keys and screen readers still have it.
   One thing is dragged, one thing appears or flips, the text around or a short caption says where to pull and what comes of it, and the slider's `names` say its values in words.
   Print cannot drag, so choose what it shows with the slider's `"paper"`.
+- **Motion** follows the hand exactly while it holds something.
+  A click, on a tab or a sort, glides to the new state in under 0.2 s; other movement is `play`, for a process that happens in time.
 
 The words of a drawing can be selected and copied, a sentence over several lines as one, except while the owner is marking the figure up.
 

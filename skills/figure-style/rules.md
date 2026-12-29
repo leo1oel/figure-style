@@ -11,8 +11,8 @@ A figure is there to make one thing clear, never to look like somebody else's.
   Further evidence goes to the text or a second figure.
 - **Few words.** The figure holds names and numbers; explaining is the work of the text around it, and of a caption, three lines at most, where that text is not enough.
   Care shows in how each part is drawn and placed, never in how much is written.
-- **Things that work.** Prefer a part the reader can move, turn or play over a still one, when moving it shows the sentence happening.
-  Nothing moves for decoration.
+- **Still unless moving tells.** A part answers the pointer, moves or plays where that shows the reader what the still picture cannot, such as a value read off or the sentence happening.
+  Otherwise it is drawn still.
 - **Wide, and full.** A figure lies on its side, and nothing in it stands alone in an empty place; see "Shape".
 - **Words name things by their names.** Text in and around the figure never says "the blue line" or "on the left": a reader may see neither.
 
@@ -108,7 +108,8 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
 ## Judged by looking
 
 - The drawing and the sentence under it change together.
-- Pointing at one place lights the matching places and steps the rest back, and leaving restores them; a part with nothing else to answer for stays still.
+- Pointing at a place brings out something new there, a number, a line or a piece, and leaving puts it back.
+- Numbers read between measured points carry ≈.
 - Words that pop up say something the drawing does not, and no line under it asks the reader to point.
 - Labels sit on what they name: a number where its bar ends, a name where its curve ends.
   With every number of a chart written at its mark, the y axis's numbers and the grid lines go: leave `yt` out, as under "Charts" in [parts.md](parts.md).
@@ -117,5 +118,5 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
 - All words are English: the sentence, the caption, the labels, and what pointing brings up.
 - Cover each label with a finger: where the figure still says its sentence, the label goes.
 
-`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
+`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, curves sharing a chart that no grey line reads, pointing that only changes how dark things are, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
 Its lines say what to change.

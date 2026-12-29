@@ -61,8 +61,8 @@ const inFull = (c) => plainOf(c.group ? `${c.group} ${c.label}` : c.label);
 const headOf = (c) => c.label + (c.unit ? ` (${c.unit})` : "") + (c.best ? (c.best === "max" ? " ↑" : " ↓") : "");
 const sectionOf = (g, r) => r.section + (r.way && r.section ? ` (${TABLE_WORDS[r.way]})` : "");
 
-// The page's table. `say` is told what the reader points at; `calm` turns the gliding off.
-function tableDom(g, { say, calm, enter }) {
+// The page's table. Its columns sort on a click; `say` is told what the reader points at; `calm` turns the gliding off.
+function tableDom(g, { say, calm }) {
   const make = (tag, attrs = {}, parent) => { const n = document.createElement(tag); for (const a in attrs) if (attrs[a] != null && attrs[a] !== false) n.setAttribute(a, attrs[a]); parent?.appendChild(n); return n; };
   const fill = (n, str) => { n.insertAdjacentHTML("beforeend", htmlOf(str)); return n; };
   const room = (str, parent) => { if (str) make("span", { class: "room", "aria-hidden": "true" }, parent).textContent = str; };
@@ -105,8 +105,7 @@ function tableDom(g, { say, calm, enter }) {
       room(c.trail, td);
       if (g.cols[j].bar && g.cols[j].top) {
         // A missing number keeps the room of its bar, or its row stands lower than the others.
-        const bar = make("i", c.v == null ? { class: "room" } : { style: `--part:${((Math.abs(c.v) / g.cols[j].top) * 100).toFixed(1)}%` }, td);
-        if (enter && c.v != null) bar.classList.add("grow");
+        make("i", c.v == null ? { class: "room" } : { style: `--part:${((Math.abs(c.v) / g.cols[j].top) * 100).toFixed(1)}%` }, td);
       }
       td.fgs = { kind: "cell", row: name, column: plainOf(g.cols[j].label), value: plainOf(c.text) };
       td.fgsCell = { c, j, r };
@@ -116,7 +115,7 @@ function tableDom(g, { say, calm, enter }) {
   const place = (rows, el) => {
     const was = new Map(rows.map((r) => [r, r.tr.getBoundingClientRect().top]));
     rows.forEach((r) => el.appendChild(r.tr));
-    if (!calm()) for (const r of rows) { const by = was.get(r) - r.tr.getBoundingClientRect().top; if (by) r.tr.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+    if (!calm()) for (const r of rows) { const by = was.get(r) - r.tr.getBoundingClientRect().top; if (by) r.tr.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }); }
   };
   function sort(j) {
     // Best first, then the other way, then the order it was written in.
@@ -126,13 +125,10 @@ function tableDom(g, { say, calm, enter }) {
     for (const b of bodies) place([...b.rows].sort((p, q) => { if (order.col == null) return p.n - q.n; const a = p.r.cells[j].v, c = q.r.cells[j].v; return a == null ? 1 : c == null ? -1 : (a - c) * order.way || p.n - q.n; }), b.el);
     for (const th of top.children) if (+th.dataset.c === order.col) th.setAttribute("aria-sort", order.way > 0 ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
   }
+  // What a cell is and how far it stands from the best, which the table itself does not show.
   const point = (td) => {
-    for (const m of table.querySelectorAll(".row,.col")) m.classList.remove("row", "col");
-    table.classList.toggle("at", !!td?.fgsCell);
     if (!td?.fgsCell) return say("");
     const { c, j, r } = td.fgsCell, col = g.cols[j];
-    td.parentNode.classList.add("row");
-    if (j) for (const m of table.querySelectorAll(`[data-c="${j}"]`)) m.classList.add("col");
     const unit = col.unit === "%" ? "%" : col.unit ? " " + col.unit : "";
     if (!j) return say(r.cells.slice(1).map((d, i) => `${escaped(inFull(g.cols[i + 1]))} <b>${escaped(plainOf(d.text))}</b>`).join(", "));
     const way = g.across ? col.ranked && r.way : col.best, peers = g.across ? r.cells.filter((_, i) => g.cols[i].ranked) : g.rows.flatMap((q) => (q.cells ? [q.cells[j]] : [])), values = peers.map((d) => d.v).filter((v) => v != null);

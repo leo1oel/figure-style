@@ -20,27 +20,8 @@ function draw(k) {
     s.dim("size:far", [0, -7, -7], [d, -7, -7], `${k.value} cm`, { off: [0, -2, 0], side: "below" });
   });
   if (k.paper || k.W >= 560) facing(k, m);
-  light(k, seen, d, flip);
   k.say(k.t("live", { d: k.value, h: ((DEPTH * TALL) / k.value).toFixed(1) }));
   return seen.h + (k.paper ? 4 : 12);
-}
-
-// What the reader points at keeps its light: one beam from corner to corner, or the F with its image, without the things they stand among.
-function light(k, seen, d, flip) {
-  const p = k.pointer, key = p?.key ?? "";
-  const off = ([ax, ay], [bx, by]) => {
-    const t = Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
-    return Math.hypot(p.x - ax - t * (bx - ax), p.y - ay - t * (by - ay));
-  };
-  let beam = null, near = 9;
-  if (p) for (const [id, c] of [["far", FAR], ["near", NEAR]]) {
-    const [from, hole, to] = [[d, ...c], [0, 0, 0], flip(c)].map(seen.at), by = Math.min(off(from, hole), off(hole, to));
-    if (by < near) [beam, near] = [id, by];
-  }
-  const shapes = !beam && /^(facing:)?(letter|image)/.test(key);
-  k.hush("beam:far", ["beam:far"], beam === "near");
-  k.hush("beam:near", ["beam:near"], beam === "far");
-  k.hush("rest", ["ground", "stand", "box", "size"], beam != null || shapes);
 }
 
 // The empty corner over the table: the F and its image face on, seen from behind the F.

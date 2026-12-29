@@ -1,16 +1,16 @@
-"""Intent: the owner asked that every figure on a web page answer the pointer, as those of https://www.wheresryan.sh do, and
-that the words in one can be selected with the mouse."""
+"""Intent: the owner asked that pointing at a figure makes something easier to see than the still picture does, as the figures of
+https://www.wheresryan.sh do, and that the words in one can be selected with the mouse."""
 
 import json
 import sys
 
 import pytest
-from conftest import SKILL
+from conftest import SKILL, box_of
 
 import figure
 from build import load, page
 
-INK = """key => { const n = document.querySelector(`.fgs svg.draw [data-key="${key}"]`), s = getComputedStyle(n); return s.fill + " " + s.stroke; }"""
+INKS = """() => [...document.querySelectorAll(".fgs svg.draw [data-key]")].map((n) => { const s = getComputedStyle(n); return [n.dataset.key, s.fill, s.stroke, s.opacity]; })"""
 COPIED = """() => { let got = null; document.addEventListener("copy", (e) => { got = e.clipboardData.getData("text/plain") || getSelection().toString(); }, { once: true }); document.execCommand("copy"); return got; }"""
 
 
@@ -23,8 +23,7 @@ def settled(tab):
 
 
 def over(tab, selector):
-    # Found and measured in one step: the figure replaces its elements on every redraw.
-    box = tab.evaluate("s => document.querySelector(s).getBoundingClientRect().toJSON()", f".fgs svg.draw {selector}")
+    box = box_of(tab, f".fgs svg.draw {selector}")
     tab.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     settled(tab)
 
@@ -43,47 +42,35 @@ ROWS = 'k.rows("way", 0, 10, k.W, { max: 40, rows: [{ id: "xz", name: "xz", mark
 BARS = """k.bars("set", 0, 10, k.W, { max: 100, groups: ["cat", "dog"].map((id) => ({ id, name: id, bars: [{ id: "p", value: "9", marks: [{ bar: 90 }] }] })) }); return 280;"""
 SPLIT = 'k.split("memory", 0, 40, k.W, [{ id: "weight", v: 4, label: "weight" }, { id: "adam", v: 8, label: "Adam", fill: "s4" }]); return 280;'
 CHAIN = """const n = (title, at) => ({ title, at }); k.flow("f", 0, 10, k.W, { nodes: { a: n("Tasks", [0, 0]), b: n("Draw", [1, 0]), c: n("Judge", [2, 0]), d: n("Train", [3, 0]), e: n("Release", [3, 1]) },
-  links: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }]%s }); return 280;"""
+  links: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }] }); return 280;"""
 
 
-@pytest.mark.parametrize("js, pointed, back, kept", [
-    (ROWS, "way:xz:name", "way:gzip:name", "way:xz:name"),
-    (BARS, "set:cat:p:0", "set:dog:p:0", "set:cat:p:0"),
-    (SPLIT, "memory:weight:label", "memory:adam", "memory:weight"),
-    (CHAIN % "", "f:c", "f:a", "f:b"),
-    (CHAIN % "", "f:c", "f:e", "f:d"),
-    (CHAIN % ", trace: true", "f:c", "f:e", "f:a"),
-], ids=["a row", "a group of bars", "a part of a whole", "two boxes away", "a box not joined", "a traced way"])
-def test_what_is_pointed_at_stays_lit_and_the_rest_steps_back_until_the_pointer_leaves(drawn, js, pointed, back, kept):
-    """A row or a box is pointed at by its words too, which lie over the area that answers."""
+@pytest.mark.parametrize("js, pointed", [(ROWS, "way:xz:name"), (BARS, "set:cat:p:0"), (SPLIT, "memory:weight:label"), (CHAIN, "f:c")], ids=["a row", "a group of bars", "a part of a whole", "a box"])
+def test_pointing_at_a_part_leaves_every_mark_as_dark_as_it_was(drawn, js, pointed):
+    """The owner: a hover that only lights or shows what is already there is no use."""
     tab = drawn(js)
-    before = {name: tab.evaluate(INK, name) for name in (back, kept)}
+    before = tab.evaluate(INKS)
     over(tab, f'[data-key="{pointed}"]')
-    assert tab.evaluate(INK, back) != before[back]
-    assert tab.evaluate(INK, kept) == before[kept]
-    tab.mouse.move(0, 0)
-    settled(tab)
-    assert tab.evaluate(INK, back) == before[back]
+    assert tab.evaluate(INKS) == before
 
 
 CURVES = """const ax = k.axes("c", { x: 40, y: 30, w: 700, h: 200, xd: [1, 8], yd: [0, 1], xt: [1, 8], yt: [0, 1] });
   k.curve("up", ax, [[1, 0.2], [2, 0.4], [4, 0.6], [8, 0.9]]); return 280;"""
 
 
-def test_the_upright_line_of_a_chart_follows_the_pointer_to_the_nearest_point(drawn):
+def test_the_upright_line_of_a_chart_stands_where_the_pointer_is_between_two_points(drawn):
+    """The owner: the grey line goes with the mouse and shows where it crosses the curve."""
     tab = drawn(CURVES)
-    assert tab.locator(".cursor").count() == 0
     frame = tab.locator("svg.draw").bounding_box()
-    # From 1 to 8 over 700 units starting at 40, so 4 stands at 340 and 8 at 740.
-    for x, stands, says in [(330, 340, "4"), (700, 740, "8")]:
-        tab.mouse.move(frame["x"] + x, frame["y"] + 120)
-        settled(tab)
-        tab.wait_for_function("x => Math.abs(document.querySelector('.cursor').getBBox().x - x) < 0.5", arg=stands)
-        assert key(tab, "c:stop:at").text_content() == says
-        assert key(tab, "up:stop").count() == 1
+    # From 1 to 8 over 700 units starting at 40, so 290 is at 3.5, between the points at 340 (4) and 140 (2).
+    tab.mouse.move(frame["x"] + 290, frame["y"] + 120)
+    line, dot = tab.locator("line.reading"), tab.locator("circle.reading.cursor")
+    assert float(line.get_attribute("x1")) == pytest.approx(290, abs=0.5)
+    # Between (2, 0.4) and (4, 0.6) the drawn line is straight on screen: three quarters of the way is 0.55.
+    assert (float(dot.get_attribute("cx")), float(dot.get_attribute("cy"))) == pytest.approx((290, 230 - 0.55 * 200), abs=0.5)
+    assert tab.locator("text.reading", has_text="3.5").count() == 1
     tab.mouse.move(0, 0)
-    settled(tab)
-    assert tab.locator(".cursor").count() == 0
+    assert line.get_attribute("visibility") == "hidden" and dot.get_attribute("visibility") == "hidden"
 
 
 def test_a_value_that_appears_beside_a_name_in_the_legend_moves_nothing(drawn):
@@ -95,16 +82,13 @@ def test_a_value_that_appears_beside_a_name_in_the_legend_moves_nothing(drawn):
     assert key(tab, "l:a:value").text_content() == "98%" and name.bounding_box() == before
 
 
-def test_a_cell_of_a_table_lights_its_row_and_column(chromium_page):
+def test_pointing_at_a_cell_of_a_table_colours_no_cell(chromium_page):
+    """The owner: a hover that only lights what is already there is no use."""
     tab = chromium_page(SKILL / "examples/clip-models")
-    word = lambda row, column: tab.locator("tbody tr[data-r]").nth(row).locator("td").nth(column)
-    ink = lambda cell: cell.evaluate("n => getComputedStyle(n).color")
-    before = [ink(word(row, column)) for row, column in [(0, 0), (0, 1), (1, 0)]]
-    word(1, 1).hover()
-    after = [ink(word(row, column)) for row, column in [(0, 0), (0, 1), (1, 0)]]
-    assert after[0] != before[0] and after[1:] == before[1:]
-    tab.mouse.move(0, 0)
-    assert ink(word(0, 0)) == before[0]
+    cells = lambda: tab.locator("tbody :is(td, th)").evaluate_all("all => all.map((n) => [getComputedStyle(n).color, getComputedStyle(n).backgroundColor])")
+    before = cells()
+    tab.locator("tbody tr[data-r]").nth(1).locator("td").nth(1).hover()
+    assert cells() == before
 
 
 @pytest.fixture

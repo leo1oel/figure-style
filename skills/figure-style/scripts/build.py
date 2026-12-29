@@ -16,7 +16,7 @@ SKILL = Path(__file__).resolve().parent.parent
 # A real bold: a browser-made one is printed as a Type 3 font, which many venues reject.
 FONTS = [("Fgs Mono", "ioskeley-mono.woff2", "normal", 400), ("Fgs Mono", "ioskeley-mono-bold.woff2", "normal", 700),
          ("Fgs Serif", "stix-two-italic.woff2", "italic", 400)]
-KIT = ("kit.js", "parts.js", "scene.js", "table.js", "page.js", "notes-store.js", "notes.js")
+KIT = ("kit.js", "parts.js", "scene.js", "table.js", "read.js", "page.js", "notes-store.js", "notes.js")
 # The widest text a page holds in two columns, a little over IEEE's 7.16, and the space between them.
 PAGE_IN, GUTTER_IN = 7.5, 0.25
 UNITS_PER = {"in": 96, "pt": 96 / 72, "mm": 96 / 25.4, "cm": 96 / 2.54}
@@ -163,7 +163,7 @@ def spec_of(meta: dict, *, paper_width: float | None = None, notes: dict | None 
             "tabs": [{"id": t["id"], "label": t.get("label") or t["id"]} for t in meta["tabs"]] if meta.get("tabs") else None,
             "text": meta.get("text"), "data": meta.get("data"), "images": images, "icons": icons_of(meta),
             "marks": {k: (v.get("says") if isinstance(v, dict) else v) or "" for k, v in meta["marks"].items()},
-            "enters": bool(re.search(r"\bk\.(enter|rows|bars)\b", meta["js"])), "drags": "k.drag(" in meta["js"],
+            "drags": "k.drag(" in meta["js"],
             "figure": folder.name, "notes": None if paper else notes, "point": meta.get("point")}
     if spec["slider"] and paper and spec["layout"] != "single" and not spec["slider"].get("paper"):
         raise FigureError('a slider needs "paper": [values] to stand side by side in print, or "paper": {"layout": "single"}')
