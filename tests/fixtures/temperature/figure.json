@@ -1,0 +1,38 @@
+{
+  "says": "A lower temperature makes CLIP commit to one caption",
+  "caption": "CLIP gives each caption a similarity to the photo and divides it by the temperature before turning the five into probabilities. The cat caption leads the tiger caption by only 0.04; a lower temperature widens that lead. Training starts at 0.07 and learns 0.01.",
+  "alt": "Probability of five captions against temperature, with the values at 0.07 and 0.01 in a table",
+  "point": "Point at a curve to read its value",
+  "marks": {
+    "plot": {"says": "axes: temperature on a log scale, probability"},
+    "curve": {"says": "one caption's probability; the darkest is the cat"},
+    "end": {"says": "which row each curve is"},
+    "now": {"says": "the temperature being read"},
+    "table": {"says": "the five captions at two temperatures, the largest bold"},
+    "input": {"says": "the photo being scored"}
+  },
+  "images": {"cat": "cat.jpg"},
+  "text": {
+    "prob": "probability",
+    "tau": "temperature τ",
+    "ask": "Which caption fits?",
+    "caption": "caption",
+    "line": "At temperature <b>{tau}</b>, “{name}” gets <b>{p}</b>."
+  },
+  "slider": {
+    "label": "temperature",
+    "scale": "log",
+    "start": 0.01,
+    "marks": [0.003, 0.01, 0.07],
+    "values": [0.003, 0.004, 0.005, 0.006, 0.008, 0.01, 0.012, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.06, 0.07, 0.085, 0.1],
+    "paper": [0.07, 0.01]
+  },
+  "paper": {"layout": "single"},
+  "credits": "Photo: Chelsea the cat from scikit-image's data, CC0. Similarities measured with openai/clip-vit-base-patch32.",
+  "data": {
+    "model": "openai/clip-vit-base-patch32",
+    "captions": ["a photo of a cat", "a photo of a tiger", "a photo of a dog", "a photo of a lion", "a cup of coffee"],
+    "degrees": [73.58, 76.03, 76.74, 77.34, 78.67],
+    "columns": [0.07, 0.01]
+  }
+}

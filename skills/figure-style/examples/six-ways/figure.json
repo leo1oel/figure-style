@@ -1,0 +1,42 @@
+{
+  "says": "The sentence you mean picks the form of the drawing",
+  "caption": "Six sentences, each with the form that says it. The loss is the error training lowers; Adam is an optimizer that keeps two extra numbers per parameter; a gradient is the direction a parameter should move. Numbers are schematic except the cat's, which are CLIP on one photo.",
+  "alt": "Six small figures: a curve, a split bar, a two-column comparison, marked text, a mask grid and an angle between gradients",
+  "marks": {
+    "say": {"says": "the sentence"},
+    "why": {"says": "why this form"},
+    "rate": {"says": "learning rate over training (schematic); dashed line ends warm-up"},
+    "memory": {"says": "the 16 bytes a parameter takes in training (FP32)"},
+    "shift": {"says": "five captions from τ 0.07 to τ 0.01; the one with numbers is the cat"},
+    "loss": {"says": "only the highlighted answer counts toward the loss"},
+    "mask": {"says": "filled: the row's word reads the column's word"},
+    "angle": {"says": "two task gradients at 120°; the middle one is their sum"}
+  },
+  "text": {
+    "s1": "LR rises, then falls",
+    "w1": "over a quantity: curve",
+    "warm": "warm-up 10%",
+    "done": "end",
+    "s2": "Adam is half the memory",
+    "w2": "parts of a whole: bar",
+    "bytes": "16 bytes per parameter",
+    "weight": "weight",
+    "grad": "grad",
+    "s3": "Cooling lifts the cat",
+    "w3": "before/after: two columns",
+    "s4": "Only the answer scores",
+    "w4": "where to look: mark it",
+    "ask": "Q: what time is it?",
+    "answer": "About 3:20",
+    "only": "this only",
+    "s5": "A word reads earlier ones",
+    "w5": "who sees whom: grid",
+    "read": "reads {n}",
+    "lr": "LR {v}%",
+    "s6": "Past 90°, they cancel",
+    "w6": "angle only for angles",
+    "same": "same length"
+  },
+  "paper": {"columns": 2},
+  "data": {"words": ["what", "time", "is", "it", "?"], "degrees": [73.58, 76.03, 76.74, 77.34, 78.67]}
+}

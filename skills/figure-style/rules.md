@@ -1,0 +1,121 @@
+# Style rules
+
+A figure is there to make one thing clear, never to look like somebody else's.
+
+## Six that come first
+
+- **One sentence, then the form.** Every line, shape and number answers "what does this show"; take away what cannot.
+  Learn the style from others, never their drawings.
+- **One picture.** One main picture carries the sentence.
+  An inset takes at most a sixth of the figure.
+  Further evidence goes to the text or a second figure.
+- **Few words.** The figure holds names and numbers; explaining is the work of the text around it, and of a caption, three lines at most, where that text is not enough.
+  Care shows in how each part is drawn and placed, never in how much is written.
+- **Things that work.** Prefer a part the reader can move, turn or play over a still one, when moving it shows the sentence happening.
+  Nothing moves for decoration.
+- **Wide, and full.** A figure lies on its side, and nothing in it stands alone in an empty place; see "Shape".
+- **Words name things by their names.** Text in and around the figure never says "the blue line" or "on the left": a reader may see neither.
+
+## Form
+
+- A blog, a paper or notes get a figure where something needs one to be explained.
+  Where the source's own figure explains it better, use that figure as it is.
+- A figure with no insight, which only shows that some method works, goes in neither as it is nor redrawn.
+- Take the form a reader gets fastest, and use the common one where it does the job.
+- Amounts to compare are bars that start at zero, sorted, each with its whisker where the interval is known.
+  A row of points with whiskers alone is only for values where zero means nothing.
+- A change along a quantity is curves in one chart.
+- Depth is drawn only when it says something a flat view cannot.
+
+## Shape
+
+- At least 1.2 times as wide as tall, from the sentence to the last control, and the drawing at most 3 times as wide as tall, on the web and in print.
+  Several charts together are measured as one, and each of them is between 1.2 and 3 times as wide as tall as well, and a list of bars is held to 3 to 1 like any chart.
+- A figure is as wide as its content needs, and no wider: one chart or a few boxes stretched across a page stand hollow.
+- Things of equal standing, such as three benchmarks or four models, have one size and stand in one row, or in even rows where one row would leave them narrower than that.
+  One large with small ones beside it says that the large one matters more.
+- In a paper a figure fills its column and is about half as tall as wide.
+  One with several parts goes across both columns: `"paper": {"columns": 2}`.
+- Wide does not mean thin: a plot keeps enough height for its lines to come apart, about a third of its width.
+- A box is as large as its words.
+  Several boxes in a row hold about as many words each, or the short ones stand half empty.
+- Close up the space: a gap is as large as it must be to keep two things apart, and a corner where nothing happens goes to the part beside it.
+- Lines of text never crowd: names or numbers of separate things under each other stand 1.7 to 2 times the size of their type apart, 1.5 where a page is narrow.
+  When a list gets too tall, take words off the figure around it, never the air out of the list.
+
+## Colour
+
+The ground is white, always, a dark page included.
+Most of a figure is black, white and grey; colour goes to the few things the sentence is about.
+`style.json` holds the numbers, picked in OKLCH; a figure only says the names.
+
+- `c1` blue, `c2` red, `c3` green, `c4` yellow, `c5` black: which one.
+  `c1`, which is also `accent`, is the thing the sentence is about; `c2` its rival, or a fault, a risk, a loss.
+  Few figures need a third.
+- `s1` … `s5`, pale grey to dark: how much, and everything that is only there to compare with or to stand on, such as other people's models.
+- Red and green never tell two things apart alone: a name, a place or a shape says it too.
+- The same thing has the same colour in every figure of a post.
+- A figure or table redrawn from somebody else's keeps its numbers and takes nothing of its look: the colours are these.
+  Neither the figure nor its caption says that it was redrawn or is not the original.
+
+## Lines and arrows
+
+- A solid line is there.
+  `dashed: true` is what is not, or not yet: a level to compare with, a way back, a plan, a part left out.
+  `fade` is what goes on past the figure.
+  Dots are a guide for the eye: a grid, a leader, an edge that is only there to measure from.
+  Grey is what stands behind the thing the sentence is about.
+- A dash is short, about as long as its gap, and a line begins and ends with a whole one, so that several still show between two boxes or behind a head.
+- Blocks that meet, such as the two shades of one bar, meet square and without a seam; only the free ends are round.
+- Arrows of one kind look the same: one colour, solid or dashed alike.
+  All arrows of a figure have one thickness and one head.
+  The same goes for boxes, dots, icons and names: what is alike looks alike, and one that looks different is a different kind of thing.
+- Most things need no picture beside their name.
+  Draw the thing itself, as plainly as it can be: a call is a dot, a gate a line, a log a few strokes, and what happens to them can then be shown.
+  An icon is for the one or two things that neither a word nor a drawing says as fast, never one for every step.
+- Curves differ in colour and in nothing else: the same solid line, the same round dots, and the name at the end, which colour-blind readers and print keep.
+
+## Intervals
+
+- An interval is a whisker: a thin line with a tiny cap at each end, in ink on a bar, in its curve's colour on a curve.
+  Every bar or point in the chart whose interval is known has one, or none has.
+- Curves that are compared stay in one chart, where their heights can be read against each other.
+  `k.series` draws them together and sets their whiskers side by side at each step; the caption or the text around says so where a reader could take it for a later step.
+- No interval lies on another, and no curve runs through another's.
+  Where two curves have the same values, their colours take turns along the line, so neither hides the other.
+- A pale band is for one curve alone, with too many points for a whisker each.
+
+## Tables
+
+- Words start at the left, their head with them.
+- Numbers stand with their decimal points under each other, in the middle under their head, all with the same number of decimals.
+- A head over several columns stands in the middle of them, with a thin line as wide as they are.
+- Hairlines between rows, none between columns; best in bold on the accent's pale tint, second underlined, the unit and the direction (↑ ↓) in the head.
+
+`"table"` does all of this from the plain values.
+
+## Truth
+
+- Numbers are measured, computed or quoted, and you know the source of each.
+  The text around the figure cites it, so tell whoever writes that text; a blog, paper or notes figure writes no source under itself.
+  Only a figure sent on its own, with no text around it, may name it in `credits`.
+- Numbers that are schematic or estimated are called so, in the text around or in the caption.
+- A missing value is "–", never 0.
+  An overlap of intervals is not a difference.
+- A reader who has not read the source understands it: each new word is defined once, in the text around the figure or in its caption.
+- A photo, text or file appears only when it is the thing explained, and then it is the real one.
+
+## Judged by looking
+
+- The drawing and the sentence under it change together.
+- Pointing at one place lights the matching places and steps the rest back, and leaving restores them; a part with nothing else to answer for stays still.
+- Words that pop up say something the drawing does not, and no line under it asks the reader to point.
+- Labels sit on what they name: a number where its bar ends, a name where its curve ends.
+  With every number written there, the axis and its lines go.
+  A legend, where one is needed, is a line of small dots with a word each.
+- Under charts that share an axis, its name stands once, as one short word before the first number.
+- All words are English: the sentence, the caption, the labels, and what pointing brings up.
+- Cover each label with a finger: where the figure still says its sentence, the label goes.
+
+`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
+Its lines say what to change.

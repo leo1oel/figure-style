@@ -1,0 +1,22 @@
+{
+  "says": "Current in the coil pulls the magnet in",
+  "caption": "Schematic: a coil, a bar magnet, an L-shaped bracket and a counterweight on a pulley. The surface dips in the middle.",
+  "point": "Point at a part to see what it is",
+  "marks": {
+    "ground": "table",
+    "bracket": "bracket",
+    "coil": "coil",
+    "magnet": "magnet",
+    "wheel": "pulley",
+    "weight": "counterweight",
+    "rope": "rope",
+    "dish": "surface",
+    "pull": {"says": "pull"},
+    "gap": "gap",
+    "plate": "two plates through each other"
+  },
+  "turn": {"yaw": -32, "pitch": 24, "min": 4, "max": 80},
+  "slider": {"label": "gap", "values": [2, 3, 4, 5], "start": 4, "unit": " cm", "paper": [2, 5]},
+  "play": {"seconds": 4, "rest": 0, "loop": true, "sweep": true},
+  "text": {"coil": "coil", "turns": "12 turns", "magnet": "magnet", "wheel": "pulley"}
+}

@@ -1,0 +1,34 @@
+{
+  "says": "A lower temperature makes CLIP commit to one caption",
+  "caption": "CLIP scores how well each caption fits the photo and divides by the temperature $\\tau$ before turning the five scores into probabilities. The cat leads the tiger by only 0.04; a lower temperature widens that lead.",
+  "alt": "Probability of five captions against temperature, with the starting and the learned temperature marked",
+  "marks": {
+    "plot": "temperature on a log scale, and probability",
+    "caption": "one caption's probability",
+    "name": "which caption a curve is",
+    "train": "where training starts and where it ends",
+    "photo": "the photo being scored",
+    "now": {"says": "the temperature being read"}
+  },
+  "images": {"cat": "cat.jpg"},
+  "text": {
+    "prob": "probability",
+    "tau": "temperature $\\tau$",
+    "start": "starts at 0.07",
+    "learned": "learns 0.01",
+    "rest": "dog, lion, coffee"
+  },
+  "slider": {
+    "label": "temperature",
+    "scale": "log",
+    "start": 0.01,
+    "marks": [0.003, 0.01, 0.07],
+    "values": [0.003, 0.004, 0.005, 0.006, 0.008, 0.01, 0.012, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.06, 0.07, 0.085, 0.1]
+  },
+  "paper": {"layout": "single"},
+  "data": {
+    "captions": ["a photo of a cat", "a photo of a tiger", "a dog", "a lion", "a cup of coffee"],
+    "degrees": [73.58, 76.03, 76.74, 77.34, 78.67],
+    "trained": {"start": 0.07, "learned": 0.01}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "says": "The most accurate CLIP cuts the photo finer and reads a larger one",
+  "caption": "The nine released CLIP image encoders. Width is how many numbers a photo becomes; ImageNet is zero-shot accuracy, with captions as class names.",
+  "table": {
+    "cols": [
+      {"label": "Image encoder"},
+      {"label": "Photo side", "unit": "px"},
+      {"label": "Width"},
+      {"label": "ImageNet", "unit": "%", "best": "max", "digits": 1, "bar": true}
+    ],
+    "rows": [
+      {"section": "ResNet"},
+      ["RN50", 224, 1024, 59.6],
+      ["RN101", 224, 512, 62.2],
+      ["RN50x4", 288, 640, 65.8],
+      ["RN50x16", 384, 768, 70.5],
+      ["RN50x64", 448, 1024, 73.6],
+      {"section": "ViT; the number after the slash is the side of a cell"},
+      ["ViT-B/32", 224, 512, 63.2],
+      ["ViT-B/16", 224, 512, 68.6],
+      ["ViT-L/14", 224, 768, 75.3],
+      ["ViT-L/14@336px", 336, 768, 76.2]
+    ],
+    "note": "From tables 11, 19 and 20 of the CLIP paper."
+  }
+}

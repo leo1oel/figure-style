@@ -1,0 +1,156 @@
+# Parts
+
+`draw(k)` in `figure.js` draws the whole figure for the width it is given and returns the height it used, at least a third of that width.
+It runs again on every change, so it only reads `k` and draws.
+One unit is one pixel on screen and 0.75 pt in print, so type never shrinks: lay out from `k.W` (figure.json's `width` on the web, or 750; 343 on a phone, 312 in a paper column, 648 across two, and 592 in a post with a narrow column).
+Keep parts side by side down to 592 and pile them only on a phone: the figure has to be 1.2 times as wide as tall at 592 too.
+A height of 200 to 260 on the web and 110 to 150 in a paper column suits most drawings.
+
+```js
+function draw(k) {
+  const ax = k.axes("plot", { x: 34, y: 24, w: k.W - 50, h: k.paper ? 100 : 200, xd: [8, 64], yd: [0, 1], xt: k.data.batch, yt: [0, 0.5, 1], xl: k.t("x"), yl: "s" });
+  k.curve("time", ax, k.data.batch.map((b, i) => [b, k.data.seconds[i]]), { stroke: "c1", dots: true });
+  return ax.y + ax.h + 38;
+}
+```
+
+## What `k` knows
+
+- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, and while the figure is being marked up).
+- `k.t(key, {name: value})` a string.
+- `k.say(html)` the sentence under the figure; `<b>` sets a number in the mono.
+  Put words that come from the data through `k.html(string)`, or a name such as `<s>` vanishes as a tag.
+  Say more when `k.pointer` is on something, only where it adds to what is drawn; with `"point"` in figure.json, a mark you say nothing new about gives the mark's own explanation.
+- `k.sayings([html, …])` all that `k.say` may come to say, so its line has room for the longest from the start and nothing below moves.
+- `k.ease(name, target, {from, slow})` follows the target on a spring, so give it anything the slider or a tab moves.
+  `k.enter(i)` goes 0 to 1 once on arrival.
+- `k.measure(string, class)` a width; `k.lines(string, w, class)` the lines it breaks into, `k.pieces(string)` what a line may break between, `k.leading(class)` from one line to the next.
+- `k.hit(id, x, y, w, h)` an invisible target for `k.pointer.hit`, drawn after what it lies over.
+- `k.hush(name, keys, on)` steps marks back while `on`: shapes fade toward the page and words no paler than a muted one.
+  `keys` are whole data-keys or their beginnings up to a colon, `name` is one of your own for each call, and it goes after the marks are drawn.
+- `k.grip(id, x, y, (px, py) => value, cursor)` a knob in the drawing that sets the slider, taken hold of within 15 of its middle; on a phone it takes the finger and the rest of the figure still scrolls.
+  On a page being marked up it still drags, and a stroke from anywhere else is a mark.
+  `cursor` is `"ew-resize"` unless it moves another way, such as `"ns-resize"`.
+  `k.drag(id, x, y, w, h, toValue, cursor)` makes a whole area do the same, but not while marking up.
+- `k.picture(name, x, y, w, h)` tells `make` that a drawing of your own is there, so it can hold the figure to one main picture; `{inset: true}`, here or on a chart, says it is a small one beside it.
+- While the slider moves the page keeps the tallest height you have returned, so nothing under it jumps.
+
+## Marks
+
+The first argument is a data-key, `family` or `family:id`, unique in the figure.
+Later marks cover earlier ones.
+
+- `line(key, x1, y1, x2, y2, o)`, `path(key, d, o)`, `rect(key, x, y, w, h, o)`, `circle(key, x, y, r, o)`, `mark(key, shape, x, y, r, {tone})` with shape `disc ring square diamond triangle`.
+- `text(key, x, y, string, o)`, y being the baseline; `wrap(key, x, y, w, string, o)` breaks lines and returns the height.
+  A `\u00a0` keeps two words on one line, such as a name and its ↓.
+- `prose(key, x, y, w, ["plain ", {t: "marked", id, fill, tone, bold}, …], {class})` running text with pieces marked: pointing at one gives `key:id`, and `box[id]` is where its lines are.
+- `image(key, name, x, y, w, h, {pixels: [w, h], crop: [x, y, w, h]})`; `raster(key, x, y, w, h, (u, v) => [r, g, b])` for a computed picture; `sample(name, cols, rows)` the mean colours; `ramp(t)` a step of the ramp for a value from 0 to 1.
+- `plot(x, y, w, h)` marks a place of your own where a blank says "nothing here", such as between two axes you drew by hand, so `make` does not call it empty; `axes` and `rows` do it themselves.
+  It is then held to 1.2 times as wide as tall, like every chart; where names stand beside it, a last `{name, w, h}` gives the size with them.
+- `icon(key, name, x, y, {size, tone})` a line icon with its middle at `x, y`, its lines as thick as the figure's own at any size.
+  `"icons": {"db": "Database"}` in `figure.json` gives it its name; find one with `figure.py icons database user -o sheet.png` (any words; the sheet shows them drawn).
+  Three in a figure at most, for what no word or drawing says as fast.
+  They are [Hugeicons](https://hugeicons.com)' free set, kept in the skill; they need no network and no credit.
+- `o`: `fill` and `stroke` take a tone (asking for one leaves the other off); `line` = `main` | `measure` (thinner) | `ref` (a level to compare with: thin, dashed, pale) | `dots` (a guide for the eye, such as a grid or a leader) | `sub` (faint); `opacity`, `rx`, `hit`.
+  `dashed: true` breaks any line into short dashes, a whole one at each end, without making it thinner; and `fade: "start"`, `"end"` or `"both"` lets a `line` or `path` go out toward that end.
+  `round: "left"`, `"right"`, `"top"`, `"bottom"` or `"none"` keeps `rx` to that side of a `rect`, for one that meets another at its square side.
+  Text takes `anchor`, `tone`, `halo: true` (a patch of page colour under a label over lines, which also hides what was drawn there before; give the tone it lies on when that is not the page) and `class` = `say` (words) | `head` | `var` | `big` | `bold`; without a class it is the mono, for numbers. `of: "name"` marks texts that are pieces of one sentence, so a copy joins them; `wrap`, `prose` and `node` do this themselves.
+  No word may be pressed on by another word, a shape, a line or the figure's edge: `make` looks at every width and every step of the slider.
+- Tones: `ink key` (strongest) `muted` (words, frames) `faint paper` (white) `on-accent` (for words on the accent); the greys `s1` (palest) to `s5` (darkest); the categories `c1` blue, `c2` red, `c3` green, `c4` yellow, `c5` black, and `accent`, which is `c1`; they get darker by themselves where a thin line or a word needs it; `c1-pale`, `accent-pale` and so on for a tint.
+- `data: {…}` says what a mark of your own stands for, `note: false` that it stands for nothing; the parts below do this themselves.
+
+## Charts
+
+- `axes(key, {x, y, w, h, xd, yd, xt, yt, xl, yl, fx, fy, xlog, ylog})` returns `px(v)`, `py(v)`, `xAt(px)`, `over` (the x under the pointer) and `near(values)`.
+  An upright line follows the pointer to the nearest point of the first curve drawn and each curve rings its point there; `stops: [x, …]` says where it may stand instead, and `follow: false` leaves it out, for a chart that draws its own.
+  It needs 24 above and 38 below, or 23 below when `xu: "step"`, a short word before the first number of the x axis, takes the place of `xl`.
+  `grid: false` takes the grid off when numbers stand in the plot; without `h`, a unit is as long up as along, for a plan or a path.
+- `curve(key, ax, [[x, y], …], {name, stroke, dots, ci: [[lo, hi], …], band: true})`; `null` among the points is a gap.
+  `ci` has a pair for each point and puts a whisker on it; `band: true` draws it as a pale band, for one curve with too many points for whiskers.
+  `line: "ref"` makes it a level to compare with.
+- `series(key, ax, [{id, points: [[x, y], …], ci: [[lo, hi], …], stroke, name}], {dots})` several curves of one chart, whiskers side by side at each step in the order given.
+  The one in `c1` is drawn over the others.
+  Returns how far each stands from its step, `{id: units}`, for a label over a point.
+- `legend(key, x, y, [{id, text, tone}], {title})` what the colours mean: small dots with a word each, over the chart.
+  An item's `value` is written after its word, in the room of `room`, the widest value it may come to, so nothing moves when it appears.
+  `ring: true` makes a dot a ring, `dashed: true` a piece of line, `tones: ["s3", "c1"]` a block of those colours, with `opacity: 0.35` for the paler end of a bar.
+  Returns the height to leave before the chart.
+- `ends(key, x, [{id, y, text, tone, value}], {class, gap, anchor, under})` names curves at their ends, pushed apart.
+  `value` is written in bold after the name, or on a line of its own with `under: true`, which needs a `gap` of about 34.
+- `rows(key, x, y, w, {rows: [{id, name, note, bold, value, marks}], max, min, ticks, fmt, track, beside, nameW, valueW, rowH})`: one line per thing in the order given; rows glide when the order changes.
+  `beside: true` writes each value where its marks end, which leaves no work for `ticks`; without it the values stand in a column at the right, for comparing them with each other.
+  Long names go above their marks by themselves; `{section: "…"}` among the rows heads a group.
+  `marks` are drawn in order: `{bar, from, tone, hatch, h, opacity}`, `{dot, tone, ring}`, `{link: [a, b]}`, `{ci: [lo, hi]}`.
+  A bar stands on zero, so with `min` below zero a negative one goes the other way.
+  One that starts `from` where another ends joins it without a seam.
+  Returns `h`, `at(v)`, `y(id)`, `lit` (the row pointed at).
+  The row pointed at stays lit and the others step back, as do the groups of `bars` and the parts of `split`.
+- `bars(key, x, y, w, {max, min, h, groups: [{id, name, bars: [{id, name, value, bold, marks}]}]})`: bars that stand, for two or three to compare within each group; `marks` are `{bar, from, tone, opacity}` and `{ci: [lo, hi]}`, `value` is written over its bar.
+  `h` is how tall the bars' room is (170 on the web, 92 in print) and `barW` a bar's width; without it the bars widen with the figure.
+  A group's `of` is its longer name, for notes and pointing.
+  Groups that do not fit go on in another row.
+  Returns `h`, `box[id]` (`{x, y, w, h}` of a group), `lit`.
+- `panels(key, x, y, w, {n, h, cols, min, gap}, (box, i) => …)`: several small charts side by side, one picture.
+  Returns the height.
+- `split(key, x, y, w, [{id, v, label, note, fill}], {h})` a whole divided.
+  `squares(key, x, y, {n, cols, size, fill: (i) => tone})`.
+  `cuts(key, x, y, w, h, cols, rows)` over a photo.
+  `table(key, x, y, {cols, rows})` a few numbers beside a drawing.
+- `arrow(key, x1, y1, x2, y2, {stroke, dashed, bend, both, kind})`: arrows whose keys share a family, or in a scene their ids, are one kind and look the same; `kind: "…"` puts one of them with another kind.
+  A dashed one needs 15 units for its dashes to show behind its head, 12 in print.
+- `whisker(key, x, a, b, {across, stroke})` an interval from `a` to `b` with tiny caps, `hatch(key, x, y, w, h)`, `dim(key, x1, y1, x2, y2, "12 cm")`, `callout(key, x, y, tx, ty, string, {w})`.
+
+## Flow
+
+`flow(key, x, y, w, {nodes, links, groups})` lays boxes on a grid that runs right, and down on a phone or in print.
+Columns take the width their words need, and an arrow finds its own way round the boxes between.
+It runs down once the columns no longer fit; `gapX` and `gapY` set the space between boxes, `min` the narrowest column, and `down` forces the direction.
+
+- `nodes: {id: {at: [column, row], title, body, fill, stroke, tone, dashed, span: [columns, rows], w, h, top, align, pad}}`; halves are allowed in `at`.
+  A `body` given in pieces, as `prose` takes them, stands at the left, and a piece with an `id` answers the pointer as `key:body:id`.
+  `foot` keeps that much room under the words for something you draw there.
+  `stroke` is the frame's tone, `align: "start"` sets the words at the left, `pad` the room round them.
+  Each box is as tall as its own words and stands in the middle of its row.
+  For more than words in a box, give it `h`, the least width `w` and `top: true` (words at its top), and draw into `box[id]` afterwards.
+- `links: [{from, to, label, stroke, dashed, kind, back: true, end: "stop"}]`; `back` goes round the outside, for what returns to an earlier step, passing beside any box in its way; `sides: ["right", "left"]` fixes where an arrow leaves and arrives, as long as that way crosses no other box; where it would, as sides chosen for a wide page can on a phone, the arrow finds its own way.
+  Running down, the space between two boxes widens to fit the word on the arrow across it.
+- `groups: [{id, title, of: [ids]}]` a frame round some nodes.
+- The box pointed at stays lit with its arrows and the boxes at their other ends; `trace: true` keeps the whole way that leads to it and what it leads to next, for a pipeline.
+- Returns `h`, `on` (the box pointed at), `lit` (those kept), `down` (whether it ran down), `box[id]` and `link["a>b"].at(t)`, the point a share `t` along, for something that travels: `k.circle("pulse", ...f.link["a>b"].at(t), 4, {fill: "accent", note: false})`.
+- `node(key, x, y, w, {title, body, h, fill})` and `link(key, a.at("right"), b.at("left"), {label, via})` are the same by hand.
+
+## Scenes
+
+`scene(key, {box: [[x0, x1], [y0, y1], [z0, z1]], x, y, w, h, zoom, labels}, (s) => …)` draws solids in any unit you like: x right, y away, z up.
+`box` is what must stay in view while things move, with the whole `area` of a floor; without `h` the scene takes the height it needs.
+What is nearer covers what is farther, from every angle.
+
+- Solids: `s.box(id, [x, y, z], [w, d, h], o)`, `s.cyl(id, [x, y, z], r, h, {axis, r2})` (its lower end's middle; `r2: 0` is a cone), `s.ring(id, [x, y, z], r, hole, h, {axis})`, `s.ball(id, [x, y, z], r)`, `s.prism(id, [[x, y], …], z0, z1, {axis})` for any outline, an L or a gear.
+- Sheets and lines: `s.face(id, points)`, `s.surface(id, (u, v) => [x, y, z], {n, tone, mesh})`, `s.line(id, points)`, `s.arrow(id, a, b, {stroke, dashed, kind})`, `s.dot(id, p, {r})`, `s.floor(z, {key, area, step})` for the ground with shadows.
+- Words: `s.label(id, p, name, {note, side: "top"})` with a lead, dashed while its end is hidden; `s.dim(id, a, b, "12 cm", {off: [x, y, z], side})`.
+  On a phone the names become numbers with a list.
+- A scene stays as it is under the pointer unless you read `k.pointer` and `k.hush` what is beside the point, as the `pinhole` example does for its rays.
+- `s.place({at, rx, ry, rz}, () => …)` moves or turns what is built inside.
+- `o`: `fill`, `stroke`, `line`, `dashed`, `glass: true` (see-through), `flat: true` (no shading), `edge: false`, `hit`, `data`.
+- Solids may touch but not pass through each other; sheets and lines may pass through anything, except a sheet through a ball.
+  Build a joined shape from pieces that touch.
+- Returns `h`, `at(p)` (where a point is on the page) and `hidden(p)`.
+  What is drawn flat on a sheet of the scene, a curve with its names, goes on afterwards through `at`: `k.path(key, "M" + points.map(r.at).join("L"))`.
+
+## Real tables
+
+`"table"` in `figure.json`, alone or beside a drawing (the page then has a switch between them):
+
+```json
+"table": {
+  "cols": [{"label": "Model"}, {"label": "MMLU", "unit": "%", "group": "Accuracy", "digits": 1, "best": "max", "bar": true}],
+  "rows": [{"section": "Open"}, ["A", 71.2], ["B", {"v": 70.8, "pm": 0.4}], ["C", null]],
+  "note": "† measured on the validation split"
+}
+```
+
+- Cells are numbers, strings, `{v, pm}` or `null` for a missing value.
+  Where each column stands, bold, underline, digits and the arrow in the head come from the values, `best` and `digits`; a reader can sort by any number.
+- When each row is one measure and the columns compete, set `"across": true` and give `"best": "max"` or `"min"` to the table or to each `section`; a column that is no rival, such as a difference, takes `"ranked": false`, and `"signed": true` writes its plus signs.
+- With tabs, use `"table": {"tabs": {"id": {…}, …}}`.
+  To compute cells, define `function table({data, tab, t})` in `figure.js` and return the same object.

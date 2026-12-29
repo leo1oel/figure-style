@@ -1,0 +1,39 @@
+{
+  "says": "Doubling the side of a photo quadruples its tokens",
+  "caption": "One square is one token: a cell of 28 × 28 pixels of the photo, as Qwen2.5-VL cuts it, filled with the cell's mean. The model reads the photo row by row and only then the question.",
+  "alt": "One photo of a clock tower at 112, 224 and 448 pixels, cut into cells, with the clock enlarged and one square per token",
+  "marks": {
+    "photo": {"says": "the input photo at this size"},
+    "cut": {"says": "cuts, 28 pixels apart"},
+    "zoom": {"says": "the clock enlarged, same pixels"},
+    "region": {"says": "the enlarged area"},
+    "lead": {"says": "leads to the enlargement"},
+    "here": {"says": "one token in all three places"},
+    "token": {"says": "one token, filled with its cell's mean", "data": true},
+    "count": {"says": "tokens the photo becomes"},
+    "note": {"says": "which token is framed"},
+    "question": {"says": "the question's tokens, read after the photo"}
+  },
+  "images": {"station": "station.jpg"},
+  "text": {
+    "saw": "the clock as the model sees it",
+    "sawHere": "what the model sees here",
+    "which": "framed: token {i}",
+    "cell": "one cell is 28 × 28 pixels",
+    "count": "photo tokens",
+    "question": "question, {n} tokens",
+    "line": "A photo <b>{side} px</b> on a side makes <b>{n} × {n}</b> cells, so the model reads <b>{total}</b> tokens",
+    "times": ", <b>{times}</b> times as many as at 224 px.",
+    "end": "."
+  },
+  "slider": {
+    "label": "Side",
+    "unit": " px",
+    "scale": "log",
+    "start": 448,
+    "marks": [112, 224, 448, 896],
+    "values": [112, 140, 168, 196, 224, 252, 280, 308, 336, 364, 392, 420, 448, 476, 504, 532, 560, 588, 616, 644, 672, 700, 728, 756, 784, 812, 840, 868, 896],
+    "paper": [112, 224, 448]
+  },
+  "data": {"clock": [0.457, 0.173], "question": ["what", "time", "is", "it", "?"], "crop": [0.337, 0.108, 0.24, 0.13]}
+}

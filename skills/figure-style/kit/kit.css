@@ -1,0 +1,169 @@
+.fgs{--mono:"Fgs Mono",monospace;--serif:"Fgs Serif",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+  box-sizing:border-box;margin:0 auto;max-width:750px;color:var(--ink);background:var(--paper);font:12.5px/1.6 var(--sans);text-align:left;-webkit-font-smoothing:antialiased;
+  /* A figure is white wherever it stands; on a dark page this is its margin, and on a white one nothing shows. */
+  color-scheme:light;box-shadow:0 0 0 14px var(--paper)}
+.fgs *{box-sizing:border-box}
+.fgs p{margin:0;max-width:none}
+.fgs [hidden]{display:none!important}
+.fgs button{font:12.5px/1.6 var(--sans);color:var(--muted);background:none;border:0;padding:0;cursor:pointer}
+.fgs button:hover{color:var(--key)}
+.fgs :focus-visible{outline:2px solid var(--key);outline-offset:3px;border-radius:3px}
+.fgs .top{display:flex;gap:16px;align-items:baseline;justify-content:space-between;margin:0 0 14px}
+.fgs .says{font:500 14px/1.45 var(--sans);color:var(--key);text-wrap:balance}
+.fgs .toggle{flex:none}
+.fgs .stage{position:relative}
+.fgs svg.draw{display:block;overflow:visible;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.fgs svg.turns,.fgs svg.held{user-select:none;-webkit-user-select:none}
+/* The words of a drawing are words: a hand can select and copy them, also where the rest of it turns. */
+.fgs svg.draw text{user-select:text;-webkit-user-select:text;cursor:text}
+.fgs svg.held text{cursor:inherit}
+.fgs svg.turns{cursor:grab}
+.fgs svg.held{cursor:grabbing}
+.fgs .tabs{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0 0 14px}
+.fgs .tabs button{padding:2px 0 4px;border-bottom:1.25px solid transparent}
+.fgs .tabs button[aria-selected=true]{color:var(--key);border-color:var(--key)}
+.fgs .bar{display:flex;gap:14px;margin-top:10px;line-height:28px;color:var(--muted)}
+.fgs .bar.own{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.fgs:has(.bar.own input:focus-visible) svg{outline:2px solid var(--accent);outline-offset:6px}
+.fgs .bar output{font:12.5px/28px var(--mono);color:var(--key);min-width:48px;text-align:right}
+.fgs .play{flex:none;display:flex;align-items:center;gap:7px;min-width:20px;height:28px}
+.fgs .play svg{display:block;fill:var(--ink)}
+.fgs .play:hover svg{fill:var(--key)}
+.fgs .rail{position:relative;height:38px;flex:1}
+.fgs .rail::before{content:"";position:absolute;left:0;right:0;top:14px;height:1px;background:var(--ink);opacity:.38}
+.fgs .rail u{position:absolute;top:10px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--key);box-shadow:0 0 0 5px var(--paper);pointer-events:none}
+.fgs .rail em{position:absolute;top:17px;transform:translateX(-50%);font:normal 11px/1.6 var(--mono);color:var(--muted);white-space:nowrap;padding-top:3px;pointer-events:none}
+.fgs .rail em::before{content:"";position:absolute;left:50%;top:0;height:4px;width:1px;background:var(--ink);opacity:.45}
+.fgs .named output,.fgs .named em{font-family:inherit}
+.fgs .rail em.on{color:var(--key)}
+.fgs .named .rail:last-child{margin-right:5px}
+.fgs .named em:first-of-type{transform:none}
+.fgs .named em:first-of-type::before{left:0}
+.fgs .named em:last-of-type{transform:translateX(-100%)}
+.fgs .named em:last-of-type::before{left:calc(100% - 1px)}
+.fgs .rail input{position:absolute;inset:0;width:100%;height:28px;margin:0;opacity:0;cursor:ew-resize;touch-action:none}
+.fgs .rail input:focus-visible~u{outline:2px solid var(--key);outline-offset:3px}
+.fgs .live{margin:8px 0 0;font-size:13px;color:var(--ink);min-height:1.6em;text-wrap:pretty}
+.fgs .live b{font:400 12.5px/1.6 var(--mono);color:var(--key)}
+.fgs .hint{color:var(--muted)}
+.fgs .hint button{margin-left:12px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:.6px}
+.fgs .cap{margin:4px 0 0;color:var(--muted);text-wrap:pretty}
+.fgs .live[hidden]+.cap{margin-top:12px}
+.fgs .credits{margin:4px 0 0;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.fgs.still{max-width:none;background:none;box-shadow:none}
+.fgs .var{font-family:var(--serif);font-style:italic;font-size:1.12em}
+.fgs code{font:.92em var(--mono)}
+.fgs sup,.fgs sub{font-size:.75em;line-height:0}
+
+/* Every mark's look lives here, so check can hold figures to this list. */
+.fgs svg text{font:11px/1 var(--mono);fill:var(--ink);font-variant-numeric:tabular-nums}
+.fgs svg text.say{font-family:var(--sans);font-size:12.5px}
+.fgs svg text.head{font-family:var(--sans);font-size:14px;font-weight:500}
+.fgs svg text.var,.fgs svg .var{font-family:var(--serif);font-style:italic;font-size:16px;font-weight:400}
+.fgs svg text.big{font-size:24px}
+.fgs svg .bold{font-weight:700}
+.fgs svg .script{font-size:11px}
+.fgs svg .slant{font-family:var(--serif);font-style:italic}
+.print .fgs svg text,.print .fgs svg .script{font-size:9.4px}
+.print .fgs svg text.say{font-family:var(--mono)}
+.print .fgs svg text.head{font-family:var(--mono);font-size:10.67px}
+.print .fgs svg text.var,.print .fgs svg .var{font-size:10.67px}
+.print .fgs svg text.big{font-size:12px}
+.fgs .main{stroke-width:calc(var(--lw)*1.25px)}
+.fgs .measure{stroke-width:calc(var(--lw)*.9px)}
+.fgs .ref{stroke-width:calc(var(--lw)*.75px);stroke-dasharray:3.5 3.5;stroke-linecap:butt;stroke-opacity:.5}
+.fgs .dashed{stroke-dasharray:3 3;stroke-linecap:butt}
+.fgs .dots{stroke-width:calc(var(--lw)*.9px);stroke-dasharray:.01 4;stroke-linecap:round}
+.fgs .sub{stroke-width:calc(var(--lw)*.6px);stroke-opacity:.42}
+.fgs .seam{stroke-width:calc(var(--lw)*.6px)}
+.fgs .photocut{stroke-width:calc(var(--lw)*.6px);stroke-opacity:var(--grid)}
+.print .fgs .dashed{stroke-dasharray:2.4 2.4}
+.print .fgs .sub,.print .fgs .seam,.print .fgs .photocut{stroke-width:max(.6667px,calc(var(--lw)*.6px))}
+.fgs image.pixels{image-rendering:pixelated}
+.fgs .hit{fill:transparent;stroke:none}
+.fgs .plot{fill:none;stroke:none;pointer-events:none}
+
+/* The real table: hairlines between rows, no boxes. Words start at the left; numbers stand in a block, decimal points under each other, in the middle under their head. */
+.fgs .sheet{overflow-x:auto;overscroll-behavior-x:contain}
+.fgs .sheet.more{-webkit-mask-image:linear-gradient(to left,transparent,#000 40px);mask-image:linear-gradient(to left,transparent,#000 40px)}
+.fgs table{border-collapse:collapse;margin:0;min-width:100%;font:12.5px/1.45 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
+.fgs th,.fgs td{position:relative;text-align:left;font-weight:400;padding:4.5px min(9px,1.5vw);border:0;border-bottom:1px solid var(--faint);vertical-align:baseline;background:none}
+.fgs tr>:first-child{padding-left:0}
+/* Kerned, "1." is narrower than "0.", and the decimal points of a column drift apart. */
+.fgs td.num,.fgs th.num[scope=row]{white-space:nowrap;font-kerning:none}
+.fgs .mid{text-align:center}
+.fgs .room{visibility:hidden;user-select:none;-webkit-user-select:none}
+.fgs thead th{color:var(--muted);vertical-align:bottom;border-color:var(--muted)}
+.fgs thead .groups th{border-color:transparent;padding-bottom:2px}
+.fgs thead .groups th.named{text-align:center;color:var(--ink)}
+.fgs thead .groups th.named::after{content:"";position:absolute;inset:auto min(9px,1.5vw) 0;height:1px;background:var(--muted)}
+.fgs thead button{color:inherit;font:inherit;text-align:inherit;text-wrap:balance}
+.fgs th small{font-size:11px;color:var(--muted)}
+.fgs thead th[aria-sort]{color:var(--key)}
+.fgs thead th[aria-sort] small{color:inherit}
+.fgs tbody th[scope=row]{color:var(--key);position:sticky;left:0;z-index:1;background:var(--paper);min-width:7em}
+.fgs .section th{padding-top:12px;color:var(--key);font-weight:500}
+.fgs tbody:last-of-type tr:last-child>*{border-color:var(--muted)}
+.fgs .section small{font-weight:400}
+.fgs td.best>span:not(.room){font-weight:650;color:var(--key);background:var(--accent-pale);border-radius:3px;padding:2px 5px;margin:-2px -5px}
+/* San Francisco's figures and signs widen with weight, by 0.035em each at 650, and its spaces narrow by 0.02em, which would shift a best number off the others of its column. */
+.fgs td.num.best>span:not(.room){letter-spacing:-.035em;word-spacing:.054em}
+.fgs td.second>span:not(.room){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:.9px}
+.fgs td i{display:block;height:3px;margin:4px 0 0;border-radius:1px;background:linear-gradient(var(--s3) 0 0) 0 0/var(--part) 100% no-repeat var(--s1)}
+.fgs td i.grow{animation:fgs-grow .7s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes fgs-grow{from{background-size:0 100%}}
+.fgs tr.row td i{background-image:linear-gradient(var(--accent) 0 0)}
+.fgs tr.row td,.fgs tr.row th[scope=row]{background:color-mix(in oklab,var(--faint) 38%,var(--paper))}
+.fgs td.col,.fgs th.col{background:color-mix(in oklab,var(--faint) 20%,var(--paper))}
+/* What is neither in the row pointed at nor in its column steps back, its words still dark enough to read. */
+.fgs table.at tbody tr:not(.row) :is(th,td):not(.col,.col *){color:var(--muted)}
+.fgs table.at tbody tr:not(.row) td:not(.col) i{opacity:.35}
+.fgs table.at tbody tr:not(.row) td.best:not(.col)>span:not(.room){color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.fgs td i.grow{animation:none}}
+
+/* The annotation layer. Its colour is the reader's own pen, apart from anything a figure uses for data. */
+.fgs .tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 12px}
+/* The row of a page of figures stays in reach; the figures pass under it. */
+.fgs.desk{position:sticky;top:0;z-index:5;margin-bottom:28px;border-bottom:1px solid var(--faint)}
+.fgs.desk .tools{margin:0;padding:10px 0}
+.desk~section+section{margin-top:64px}
+.desk~section h2{margin-bottom:4px;font-weight:400;color:var(--muted)}
+.fgs .tools button{border:1px solid transparent;border-radius:6px;padding:3px 10px}
+.fgs .tools button[aria-pressed=true]{color:var(--key);border-color:var(--faint)}
+.fgs .tools button[data-tool=circle]{margin-left:8px}
+.fgs .tools button.done{margin-left:auto;color:var(--key);border-color:var(--faint)}
+.fgs .tools .done.next{color:var(--paper);background:var(--key);border-color:var(--key)}
+.fgs .tools .status{flex:1;margin:0 10px;text-align:right;color:var(--muted)}
+.fgs .tools .status.wrong{color:var(--note)}
+/* On a phone the words have a line of their own, kept when empty, so that the figure under the finger never jumps. */
+@media (max-width:560px){.fgs .tools .status{order:1;flex:1 0 100%;margin:0;text-align:left;min-height:1.6em}}
+.fgs[data-tool]:not([data-tool=look]) .stage{cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fgs[data-tool]:not([data-tool=look]) svg.draw text{cursor:inherit;user-select:none;-webkit-user-select:none}
+.fgs[data-tool]:not([data-tool=look]) .stage,.fgs[data-tool]:not([data-tool=look]) .stage>svg{touch-action:none}
+.fgs svg.ink{position:absolute;left:0;top:0;z-index:2;overflow:visible;pointer-events:none}
+.fgs svg.ink .stroke{fill:none;stroke:var(--note);stroke-width:1.6px;stroke-linecap:round;stroke-linejoin:round}
+.fgs svg.ink .stroke.on{stroke-width:2.4px}
+.fgs svg.ink .dot{fill:var(--note);stroke:var(--paper);stroke-width:1.5px}
+.fgs svg.ink .tag{fill:var(--note)}
+.fgs svg.ink text{fill:var(--paper)}
+/* A circle is taken by its line, so the data inside it still answers the pointer. */
+.fgs svg.ink .grab{fill:none;stroke:transparent;stroke-width:14px;pointer-events:stroke;cursor:pointer}
+.fgs svg.ink .grab.tagarea{fill:transparent;stroke:none;pointer-events:all}
+.fgs:not([data-tool=look]) svg.ink path.grab{pointer-events:none}
+.fgs .pop{position:absolute;z-index:3;display:flex;width:min(290px,100%);background:var(--paper);border-radius:7px;box-shadow:0 0 0 1px var(--note),0 6px 22px rgba(0,0,0,.14)}
+.fgs .pop.under{position:static;width:auto;margin-top:8px}
+/* 16px keeps a phone from zooming the page when the field takes focus. */
+.fgs .pop input{flex:1;min-width:0;border:0;background:none;font:16px/1.4 var(--sans);color:var(--key);padding:7px 10px;outline:none}
+.fgs .pop button,.fgs .got button{flex:none;white-space:nowrap;color:var(--note)}
+.fgs .pop button{padding:6px 12px;border-left:1px solid var(--faint)}
+.fgs .got{margin:10px 0 0;color:var(--ink)}
+.fgs .got:empty{display:none}
+.fgs .got div{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 8px;padding:6px 8px 7px 0;border-radius:8px;cursor:pointer}
+.fgs .got div.on{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.fgs .got div.gone{color:var(--muted);cursor:default}
+.fgs .got b{font:400 12px/1.7 var(--mono);color:var(--note);text-align:center}
+.fgs .got span{overflow-wrap:anywhere}
+.fgs .got button{color:var(--muted);align-self:start;padding:0 6px}
+.fgs .got .on button,.fgs .got .gone button{color:var(--note)}
+.fgs .got q{grid-column:2;quotes:none;color:var(--key);font-weight:500;overflow-wrap:anywhere}
+.fgs .got .none{margin:0;color:var(--muted)}

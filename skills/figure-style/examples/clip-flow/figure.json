@@ -1,0 +1,21 @@
+{
+  "says": "CLIP turns a photo and a caption into 512 numbers each, then compares them",
+  "caption": "How CLIP ViT-B/32 matches a photo of a cat with captions. The two paths meet only at the similarity, so captions can be computed ahead of time. Similarity is the cosine of the angle between the two; divided by the temperature $\\tau$ = 0.01 it becomes the probabilities.",
+  "alt": "A flow: photo through the image encoder, captions through the text encoder, meeting at the similarity",
+  "marks": {"clip": "one step; arrows carry the data", "score": "this caption's score", "pulse": {"says": "the data on its way"}},
+  "play": {"seconds": 5, "rest": 5, "loop": false},
+  "text": {
+    "photo": "Photo",
+    "photo2": "224 × 224 px",
+    "cap": "Five captions",
+    "cap2": "“a photo of …”",
+    "vit": "Image encoder",
+    "vit2": "49 cells → 512 numbers",
+    "txt": "Text encoder",
+    "txt2": "77 tokens → 512 numbers",
+    "sim": "Similarity",
+    "out": "Probability"
+  },
+  "width": 540,
+  "data": {"degrees": [73.58, 76.03, 76.74, 77.34, 78.67], "tau": 0.01, "names": ["cat", "tiger", "dog", "lion", "coffee"]}
+}

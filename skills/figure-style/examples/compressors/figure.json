@@ -1,0 +1,20 @@
+{
+  "says": "zstd is the fastest to compress, xz makes the smallest file",
+  "caption": "Five lossless compressors on the same 2.5 MB list of English words. Ticks give the 95% interval of the median over 40 runs; they are narrow.",
+  "alt": "Bars for five compressors: size after, speed in and speed out",
+  "marks": {"way": "one compressor's result"},
+  "width": 440,
+  "tabs": [{"id": "size", "label": "Size after"}, {"id": "pack", "label": "Compressing"}, {"id": "open", "label": "Decompressing"}],
+  "text": {
+    "size": "Size after, % of before; shorter is better",
+    "pack": "Compressed, MB/s; longer is better",
+    "open": "Decompressed, MB/s; longer is better",
+    "level": "{name} (level {n})"
+  },
+  "data": {
+    "size": {"gzip": 30.2, "bzip2": 34.4, "xz": 25.6, "zstd-3": 34.2, "zstd-19": 26.5},
+    "pack": {"gzip": [14.7, 14.7, 14.8], "bzip2": [29.6, 29.5, 29.7], "xz": [9.86, 9.74, 9.89], "zstd-3": [384, 383, 384], "zstd-19": [11.9, 11.6, 12.0]},
+    "open": {"gzip": [835, 831, 843], "bzip2": [77.8, 77.5, 78.0], "xz": [115, 115, 116], "zstd-3": [1100, 1090, 1120], "zstd-19": [925, 919, 932]},
+    "best": "min for size, max for the speeds"
+  }
+}

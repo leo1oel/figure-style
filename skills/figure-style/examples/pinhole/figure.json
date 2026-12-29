@@ -1,0 +1,20 @@
+{
+  "says": "A pinhole flips an image top to bottom and side to side",
+  "caption": "A box with a pinhole in its front; its back wall is the screen, and a glowing letter F stands outside. Light travels straight, so light from one corner of the F lands on the opposite corner of its image. Image height = box depth × letter height ÷ distance.",
+  "alt": "A pinhole camera: a glowing letter F, two beams, a box with a hole and the F turned over on its back wall",
+  "marks": {
+    "ground": "the table, 10 cm to a square",
+    "letter": "the glowing letter F, 12 cm tall and 8 cm wide",
+    "stand": "the stand under the F",
+    "beam": "light from two corners of the F through the hole",
+    "box": "the box, 10 cm deep",
+    "hole": "the pinhole",
+    "image": "the F's image on the back wall",
+    "size": "measured lengths",
+    "facing": "the F and its image face on, seen from behind the F at one scale"
+  },
+  "slider": {"label": "distance", "values": [15, 17.5, 20, 22.5, 25, 27.5, 30], "start": 20, "marks": [15, 30], "unit": " cm"},
+  "turn": {"yaw": -38, "pitch": 12, "min": 4, "max": 70},
+  "paper": {"layout": "single"},
+  "text": {"hole": "pinhole", "letter": "the F", "image": "its image", "live": "With the F <b>{d}</b> cm away, its image is 10 × 12 ÷ {d} = <b>{h}</b> cm tall."}
+}
