@@ -336,6 +336,8 @@ function mountNotes(root, spec, figure, desk) {
 
   const words = (item) => {
     const span = (r) => [...new Set(r.map((v) => +v.toPrecision(2)))].join("–");
+    // A record keeps a name as figure.js wrote it, "$\tau$" and all, since a redraw matches on it. `text` was read off the figure, already set.
+    item = Object.fromEntries(Object.entries(item).map(([k, v]) => [k, typeof v === "string" && k !== "text" && k !== "key" ? plainOf(v) : v]));
     if (item.kind === "curve") return `${item.series} ${item.xl || "x"} ${span(item.x)}, ${item.yl || "y"} ${span(item.y)}`;
     if (item.kind === "header") return item.column || say("head");
     if (item.kind === "cell") return `${[item.row, item.column].filter(Boolean).join(" · ")}: ${item.value}`;
