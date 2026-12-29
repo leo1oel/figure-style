@@ -39,7 +39,7 @@ function addParts(k) {
     const back = (t, lo, hi, log) => (log ? lo * (hi / lo) ** t : lo + (hi - lo) * t);
     // An axis whose ticks are all names, not numbers, is of categories: the reading steps from one to the next.
     const named = o.fx && o.xt?.length && o.xt.every((v) => /^\D+$/.test(o.fx(v)));
-    const chart = { key: key + k.suffix, node: plot, parent: plot.parentNode, x, y, w, h, px, py, xd: o.xd, yd: o.yd, xlog: !!o.xlog, ylog: !!o.ylog, xl: o.xl || o.xu, fx: o.fx, say: o.say || o.fy, stops: o.stops || (named ? o.xt : null), series: [] };
+    const chart = { key: key + k.suffix, node: plot, parent: plot.parentNode, x, y, w, h, px, py, xd: o.xd, yd: o.yd, xlog: !!o.xlog, ylog: !!o.ylog, xl: o.xl || o.xu, unread: o.read === false, fx: o.fx, say: o.say || o.fy, stops: o.stops || (named ? o.xt : null), series: [] };
     k.reads.push(chart);
     return { chart, px, py, x, y, w, h, xlog: o.xlog, xl: o.xl, yl: o.yl, xAt: (s) => back(clamp((s - x) / w, 0, 1), a, b, o.xlog), yAt: (s) => back(clamp((y + h - s) / h, 0, 1), c, d, o.ylog) };
   };

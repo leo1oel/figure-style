@@ -198,3 +198,69 @@ def test_check_passes_a_figure_that_stays_still_under_the_pointer(tmp_path):
     """The owner: no interaction is not a fault."""
     found = checked(tmp_path, """for (const i of [0, 1, 2]) k.rect("box:" + i, 60 + 200 * i, 40, 120, 80, { fill: "s4", hit: "box:" + i }); return 280;""")
     assert not [p for p in found if "pointing" in p or "grey line" in p], found
+
+
+# What of the grey line and its dots lies on a word's patch: the parts of the line its dashes leave drawn, and the dots shown.
+CROSSED = """(word) => {
+  const svg = document.querySelector("svg.draw"), frame = svg.getBoundingClientRect();
+  const text = [...svg.querySelectorAll("text")].find((n) => n.textContent === word), patch = svg.querySelector(`[data-key="${text.dataset.key}:halo"]`).getBoundingClientRect();
+  const [left, top, right, bottom] = [patch.left - frame.left, patch.top - frame.top, patch.right - frame.left, patch.bottom - frame.top];
+  const line = svg.querySelector("line.reading"), x = +line.getAttribute("x1"), y1 = +line.getAttribute("y1"), y2 = +line.getAttribute("y2");
+  const lengths = (line.style.strokeDasharray || String(y2 - y1)).split(/[ ,]+/).map(parseFloat);
+  let y = y1, drawn = 0;
+  for (let i = 0; y < y2 - 0.01; i++) { const long = lengths[i % lengths.length]; if (i % 2 === 0) drawn += Math.max(0, Math.min(y + long, y2, bottom) - Math.max(y, top)); y += long; }
+  const dots = [...svg.querySelectorAll("circle.reading.cursor")].filter((n) => n.getAttribute("visibility") !== "hidden" && +n.getAttribute("cx") + 3.5 > left && +n.getAttribute("cx") - 3.5 < right && +n.getAttribute("cy") + 3.5 > top && +n.getAttribute("cy") - 3.5 < bottom);
+  return { line: x > left && x < right ? drawn : 0, dots: dots.length, inked: y2 - y1 };
+}"""
+
+
+@pytest.mark.parametrize("around", ["{}", "k.group(0, 0, () => {{ {} }});"], ids=["in the chart", "in a group of its own"])
+def test_a_word_with_a_halo_is_never_crossed_by_the_grey_line_or_its_dots(drawn, around):
+    """The owner: where values are read, nothing lies on anything else."""
+    label = around.format('k.text("word", 300, 134, "a threshold", { class: "say", halo: true });')
+    tab = drawn(f"""const ax = k.axes("c", {{ x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1] }});
+      k.curve("a", ax, [[0, 0.5], [1, 0.5]]); {label} return 270;""")
+    seen = tab.evaluate(MOVED, [330, 80])
+    assert seen["line"] == [330]
+    assert tab.evaluate(CROSSED, "a threshold") == {"line": 0, "dots": 0, "inked": 200}
+    tab.evaluate(MOVED, [500, 80])
+    assert tab.evaluate("""() => [document.querySelector("line.reading").style.strokeDasharray, document.querySelector("circle.reading.cursor").getAttribute("visibility")]""") == ["", "visible"]
+
+
+def test_a_static_value_by_the_x_axis_stays_away_while_its_curve_is_read(drawn):
+    """A value written at rest gives its place to the reading and comes back when the reading goes."""
+    tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 560, h: 200, xd: [0, 10], yd: [0, 1], xt: [0, 10], yt: [0, 1] });
+      k.curve("c:low", ax, [[0, 0.1], [10, 0.05]], { name: "low" }); k.ends("n", ax.x + 400, [{ id: "low", y: ax.y + ax.h + 4, text: "low", value: "0.05" }]); return 280;""")
+    hidden = """() => document.querySelector('[data-key="n:low:value"]').getAttribute("visibility") === "hidden\""""
+    assert not tab.evaluate(hidden)
+    tab.evaluate(MOVED, [320, 120])
+    assert tab.evaluate(hidden)
+    tab.locator("svg.draw").dispatch_event("pointerleave")
+    assert not tab.evaluate(hidden)
+
+
+def test_a_formula_in_a_reading_is_drawn_as_a_formula(drawn):
+    """A formula is drawn as symbols under the axis and beside a name, as it is on the axis."""
+    tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [18, 23], yd: [0, 1], xt: [18, 23], yt: [0, 1], fx: (v) => `$10^{${v}}$`, say: (v) => `$x_{${v.toFixed(1)}}$` });
+      k.curve("a", ax, [[18, 0], [23, 1]]); return 270;""")
+    seen = tab.evaluate(MOVED, [340, 120])
+    assert seen["values"] == ["≈x0.5", "1020.5"]
+    raised = tab.evaluate("""() => [...document.querySelectorAll("text.reading tspan.script")].map((n) => [n.textContent, n.getAttribute("dy")])""")
+    assert ["20.5", "-5"] in raised and ["0.5", "3"] in raised
+
+
+UNREAD = """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1], read: false });
+      k.curve("a", ax, [[0, 0.2], [1, 0.8]]); """
+
+
+def test_a_chart_of_one_curve_can_be_left_unread(drawn):
+    """An unread chart shows nothing under the pointer and takes no keyboard focus."""
+    tab = drawn(UNREAD + "return 270;")
+    assert tab.evaluate(MOVED, [340, 120]) == {"line": [], "dots": [], "values": []}
+    assert tab.locator("svg.draw").get_attribute("tabindex") is None
+
+
+def test_check_refuses_to_leave_curves_that_share_a_chart_unread(tmp_path):
+    """Curves that share axes are compared, so they keep the grey line."""
+    found = checked(tmp_path, UNREAD + """k.curve("b", ax, [[0, 0.8], [1, 0.2]]); return 270;""")
+    assert any("read: false is for a chart of one curve" in p for p in found), found
