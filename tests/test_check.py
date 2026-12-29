@@ -430,3 +430,11 @@ def test_a_word_pressed_at_one_step_of_the_slider_in_a_narrow_column_is_reported
     assert not [p for p in problems if "figure.js:" in p], problems
     found = [p for p in problems if "runs through it" in p]
     assert found and all(p.startswith(("[304 wide, value 2]", "[312 wide, value 2]")) for p in found), found
+
+
+def test_a_playing_scene_that_stands_still_is_told_so():
+    """The owner: make can tell that a playing 3D scene has not moved, though its shading is made anew at every draw."""
+    meta = load(source("solids"))
+    meta["play"] = {"seconds": 4}
+    with figure.browser() as b:
+        assert any("hardly changes with k.time" in p for p in figure.moves(b, page(meta), meta))

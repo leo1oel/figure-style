@@ -84,9 +84,11 @@ const escaped = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", 
 const mathHtml = (runs) => runs.map((m) => { const t = m.it ? `<span class="var">${escaped(m.t)}</span>` : escaped(m.t); return m.up ? (m.up > 0 ? `<sup>${t}</sup>` : `<sub>${t}</sub>`) : t; }).join("");
 const htmlOf = (str) => runsOf(str).map((r) => { const t = r.math ? mathHtml(r.math) : r.code ? `<code>${escaped(r.t)}</code>` : escaped(r.t); return r.b ? `<b>${t}</b>` : t; }).join("");
 
-// Gradient ids are shared by a whole page, which may hold several figures.
-let gradients = 0;
-const gradientSpace = (k) => (k.gradientSpace ||= `fgs${++gradients}`);
+// Gradient ids are shared by a whole page, which may hold several figures. A redraw must give the same ids again,
+// or a figure that stands still reads as one that moved, so they are numbered within the drawing they are in.
+const gradientSpaces = new WeakMap();
+let drawings = 0;
+const gradientSpace = (svg) => gradientSpaces.get(svg) || gradientSpaces.set(svg, `fgs${++drawings}`).get(svg);
 const gradient = (g, tag, id, at) => {
   const n = document.createElementNS(NS, tag);
   n.setAttribute("id", id);
@@ -111,7 +113,7 @@ function wholeDashes(n, d, paper) {
 
 function makeKit(svg, env) {
   const k = { W: env.width, paper: env.paper, value: env.value, values: env.values, tab: env.tab, pointer: env.pointer, data: env.data,
-    time: env.time, turn: env.turn, suffix: env.suffix, said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [],
+    time: env.time, turn: env.turn, suffix: env.suffix, follows: [], said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [],
     // For the reading (read.js): charts, names a value can stand beside, and paths figure.js drew by hand; `inside` counts the parts now drawing.
     reads: [], places: [], loose: [], inside: 0 };
   const put = (tag, attrs, key, text) => {
@@ -139,7 +141,12 @@ function makeKit(svg, env) {
     };
   };
 
-  let fades = 0;
+  // Print's panels are several kits in one drawing, so each numbers its own.
+  let gradientCount = 0;
+  k.gradientId = () => `${gradientSpace(svg)}p${env.panel || 0}g${gradientCount++}`;
+  // A reading figure.js draws by hand is made once and then moved by fn, at once and again inside each event of the
+  // pointer: a redraw comes a frame later and trails the hand.
+  k.follow = (fn) => { k.follows.push(fn); fn(k.pointer); };
   // Strings live in figure.json under "text": {key: "… {name} …"}.
   k.t = (key, vars = {}) => {
     const table = env.text || {};
@@ -150,7 +157,7 @@ function makeKit(svg, env) {
     const n = put("path", { d, "stroke-linecap": "round", "stroke-linejoin": "round", ...look(o) }, key);
     if (o.dashed) wholeDashes(n, d, env.paper);
     if (o.fade) {
-      const a = n.getPointAtLength(0), b = n.getPointAtLength(n.getTotalLength()), id = `${gradientSpace(k)}f${fades++}`, grad = gradient(env.parent, "linearGradient", id, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }), tone = paint(o.stroke || "ink", "-line");
+      const a = n.getPointAtLength(0), b = n.getPointAtLength(n.getTotalLength()), id = k.gradientId(), grad = gradient(env.parent, "linearGradient", id, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }), tone = paint(o.stroke || "ink", "-line");
       const ways = { start: [[0, 0], [0.45, 1]], end: [[0.55, 1], [1, 0]], both: [[0, 0], [0.3, 1], [0.7, 1], [1, 0]] }, stops = ways[o.fade === true ? "end" : o.fade];
       if (!stops) throw new Error(`${key}: fade is "start", "end" or "both", not "${o.fade}"`);
       // A PDF keeps a see-through gradient as a bitmap, so in print the line goes over into the colour of the page instead.

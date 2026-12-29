@@ -377,7 +377,7 @@ function addScene(k) {
           if (Math.hypot(x - fx, y - fy) > h) child(g, `M${p(0.42)}L${x} ${y}L${p(-0.42)}`, op.line, edge + stroke);
         } else { const r = op.r || 2.6; child(g, `M${fixed(x - r)} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, op.ring ? "main" : null, op.ring ? `fill:var(--paper);stroke:${stroke}` : `fill:${paint(op.fill || op.stroke || "ink")};stroke:none`); }
       } else if (item.kind === "ball") {
-        const [x, y] = xy(item.v), r = fixed(item.r * scale), g = group(item), id = `${gradientSpace(k)}g${i}`, grad = gradient(g, "radialGradient", id, { cx: x - r * 0.38, cy: y - r * 0.45, r: r * 1.45 });
+        const [x, y] = xy(item.v), r = fixed(item.r * scale), g = group(item), id = k.gradientId(), grad = gradient(g, "radialGradient", id, { cx: x - r * 0.38, cy: y - r * 0.45, r: r * 1.45 });
         const plain = !op.fill || op.fill === "paper";
         (plain ? [0, 0, 6, 18] : [-24, -12, 6, 30]).forEach((n, j) => stopAt(grad, [0, 0.3, 0.7, 1][j], shaded(paint(op.fill || "paper"), n)));
         child(g, `M${fixed(x - r)} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`, "measure", `fill:url(#${id});stroke:${stroke}`);
@@ -387,7 +387,7 @@ function addScene(k) {
         if (strip.length) {
           // The turned side of a cylinder is one shape with one gradient, not a fan of slices.
           strip.sort((a, b) => a.strip - b.strip);
-          const gap = strip.findIndex((f, j) => j && f.strip - strip[j - 1].strip > 1), run = gap > 0 ? [...strip.slice(gap), ...strip.slice(0, gap)] : strip, id = `${gradientSpace(k)}g${i}`;
+          const gap = strip.findIndex((f, j) => j && f.strip - strip[j - 1].strip > 1), run = gap > 0 ? [...strip.slice(gap), ...strip.slice(0, gap)] : strip, id = k.gradientId();
           const c = run.map((f) => xy(V.mean(f.v))), a = c[0], b = c.at(-1), len = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1;
           let fill = fillOf(item, run[0].seenN);
           if (run.length > 1 && !op.flat) {

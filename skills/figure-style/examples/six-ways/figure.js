@@ -6,7 +6,7 @@ const softmax = (degrees, tau) => {
 };
 
 // The pointer, where it is over one of the six.
-const pointed = (k, x, y, w, h) => (k.pointer && k.pointer.x >= x && k.pointer.x <= x + w && k.pointer.y >= y && k.pointer.y <= y + h ? k.pointer : null);
+const over = (p, x, y, w, h) => (p && p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h ? p : null);
 
 const forms = {
   rate(k, x, y, W) {
@@ -16,14 +16,21 @@ const forms = {
     k.path("rate:curve", Array.from({ length: 101 }, (_, i) => `${i ? "L" : "M"}${(x + (i / 100) * W).toFixed(1)} ${(y + 66 - lr(i / 100) * 58).toFixed(1)}`).join(""), { stroke: "s4" });
     k.text("rate:label:warm", x + 0.1 * W + 6, y + 80, k.t("warm"), { tone: "muted" });
     k.text("rate:label:done", x + W, y + 80, k.t("done"), { anchor: "end", tone: "muted" });
-    const p = pointed(k, x, y, W, 84);
-    if (!p) return;
-    const s = Math.min(1, Math.max(0, (p.x - x) / W)), at = x + s * W;
-    k.line("rate:now", at, y + 8, at, y + 66, { line: "measure", stroke: "s3", note: false }).classList.add("cursor");
+    if (k.paper) return;
+    const line = k.line("rate:now", x, y + 8, x, y + 66, { line: "measure", stroke: "s3", note: false });
+    line.classList.add("cursor");
     // The crossing as a chart's grey line draws it: the curve's colour, with a rim of page colour.
-    k.circle("rate:now:rim", at, y + 66 - lr(s) * 58, 5.5, { fill: "paper", note: false });
-    k.circle("rate:now:dot", at, y + 66 - lr(s) * 58, 3.5, { fill: "s4", note: false });
-    k.text("rate:now:value", x + W, y + 14, k.t("lr", { v: Math.round(lr(s) * 100) }), { anchor: "end", class: "bold", tone: "key", note: false });
+    const rim = k.circle("rate:now:rim", x, y, 5.5, { fill: "paper", note: false }), dot = k.circle("rate:now:dot", x, y, 3.5, { fill: "s4", note: false });
+    const value = k.text("rate:now:value", x + W, y + 14, "", { anchor: "end", class: "bold", tone: "key", note: false });
+    k.follow((pointer) => {
+      const p = over(pointer, x, y, W, 84);
+      for (const n of [line, rim, dot, value]) n.setAttribute("visibility", p ? "visible" : "hidden");
+      if (!p) return;
+      const s = Math.min(1, Math.max(0, (p.x - x) / W)), at = x + s * W;
+      line.setAttribute("d", `M${at} ${y + 8}L${at} ${y + 66}`);
+      for (const n of [rim, dot]) { n.setAttribute("cx", at); n.setAttribute("cy", y + 66 - lr(s) * 58); }
+      value.textContent = k.t("lr", { v: Math.round(lr(s) * 100) });
+    });
   },
   memory(k, x, y, W) {
     k.text("memory:title", x, y + 14, k.t("bytes"), { class: "say", tone: "muted" });
@@ -36,7 +43,7 @@ const forms = {
   shift(k, x, y, W) {
     const a = softmax(k.data.degrees, 0.07), b = softmax(k.data.degrees, 0.01), at = (v) => y + 74 - v * 66, l = x + 40, r = x + W - 40;
     // The line under the pointer is read out at both ends; at rest it is the cat's.
-    const p = pointed(k, x, y, W, 94), s = p && Math.min(1, Math.max(0, (p.x - l) / (r - l)));
+    const p = over(k.pointer, x, y, W, 94), s = p && Math.min(1, Math.max(0, (p.x - l) / (r - l)));
     const on = p ? a.reduce((m, v, i) => (Math.abs(at(v + (b[i] - v) * s) - p.y) < Math.abs(at(a[m] + (b[m] - a[m]) * s) - p.y) ? i : m), 0) : 0;
     a.forEach((v, i) => {
       k.line(`shift:${i}`, l, at(v), r, at(b[i]), i === on ? { stroke: "s4" } : { line: "sub" });
@@ -57,7 +64,7 @@ const forms = {
   },
   mask(k, x, y) {
     const words = k.data.words, u = 15, left = x + 40;
-    const p = pointed(k, x, y, left - x + words.length * u, 2 + words.length * u), over = p ? Math.min(words.length - 1, Math.max(0, Math.floor((p.y - y - 2) / u))) : null, row = over ?? 3;
+    const p = over(k.pointer, x, y, left - x + words.length * u, 2 + words.length * u), row = p ? Math.min(words.length - 1, Math.max(0, Math.floor((p.y - y - 2) / u))) : 3;
     words.forEach((word, i) => {
       k.text(`mask:word:${i}`, left - 8, y + 13 + i * u, word, { anchor: "end" });
       words.forEach((_, j) => k.rect(`mask:${i}:${j}`, left + j * u, y + 2 + i * u, u - 2, u - 2,

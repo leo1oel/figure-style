@@ -28,7 +28,7 @@ def shape(tab, key):
 def test_the_mouse_and_the_arrow_keys_turn_a_scene_and_a_button_turns_it_back(chromium):
     with figure.opened(chromium, page(load(source("solids"))), width=798) as (tab, faults):
         home, before = turn(tab), shape(tab, "bracket")
-        frame = tab.locator("svg.draw").bounding_box()
+        frame = box_of(tab, "svg.draw")
         x, y = frame["x"] + frame["width"] / 2, frame["y"] + frame["height"] / 2
         tab.mouse.move(x, y)
         tab.mouse.down()
@@ -128,7 +128,7 @@ def test_a_handle_in_the_drawing_is_dragged_and_its_slider_stays_for_the_keyboar
     """The owner: dragging changes the drawing, or brings up something new."""
     with figure.opened(chromium, page(load(dragged(tmp_path))), width=798) as (tab, faults):
         value = lambda: tab.evaluate("fig.state().value")
-        bar, grip = tab.locator(".bar").bounding_box(), tab.locator('svg.draw [data-key="cut:grip"]').bounding_box()
+        bar, grip = tab.locator(".bar").bounding_box(), box_of(tab, 'svg.draw [data-key="cut:grip"]')
         assert value() == 2 and bar["height"] <= 1
         x, y = grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2
         tab.mouse.move(x, y)
