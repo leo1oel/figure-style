@@ -22,8 +22,8 @@ One command turns the folder into every output and checks it.
    Without one, ask what the figure is for.
 3. **Pick the form from the sentence** in the table below and start from its example:
    ```sh
-   S=<this skill's folder>
-   uv run $S/scripts/figure.py new my-figure --like pinhole     # copies the example and prints its files; without --like, an empty figure
+   S="<this skill's folder>"
+   uv run "$S/scripts/figure.py" new my-figure --like pinhole     # copies the example and prints its files; without --like, an empty figure
    ```
    Draw flat unless depth says something a flat view cannot: a face hidden behind another, a turn about two axes, a route through real places.
    Then it is a scene the reader turns, with its depth to scale.
@@ -33,13 +33,13 @@ One command turns the folder into every output and checks it.
    Then give the figure the width its content needs, `"width"` in figure.json: the page's full 750 is for one that fills it.
 5. **Make it**, and fix every line it prints:
    ```sh
-   uv run $S/scripts/figure.py make my-figure
+   uv run "$S/scripts/figure.py" make my-figure
    ```
    `my-figure-out/` then holds the web page, the PDF and LaTeX, and `my-figure-sheet.png`: every tab, the slider's marks, other angles, moments, the phone, paper, and a table as LaTeX sets it.
 6. **Open the sheet and look** as someone who has read nothing else.
    For any other setting, such as a slider's value, ask for its picture:
    ```sh
-   uv run $S/scripts/figure.py look my-figure "point=time value=60" "tab=b phone" "yaw=120" "narrow" "paper"
+   uv run "$S/scripts/figure.py" look my-figure "point=time value=60" "tab=b phone" "yaw=120" "narrow" "paper"
    ```
    Done when `make` prints `ok`, and you can answer yes to all five: Does the picture alone say the sentence?
    Does each label sit on what it names?
@@ -50,7 +50,7 @@ One command turns the folder into every output and checks it.
    If the owner said where it goes, such as a paper, a post or a document, put it there (see "Into a post or a paper") and you are done.
    Otherwise put every figure of the batch on one page the owner can mark up, without waiting to be asked:
    ```sh
-   uv run $S/scripts/figure.py notes fig-a fig-b fig-c --stay
+   uv run "$S/scripts/figure.py" notes fig-a fig-b fig-c --stay
    ```
    `--stay` keeps the page up after your task or session has ended, as the owner may not come to it until later.
    The notes are saved in the figures' folders, so those must last too: read "The page" in [notes.md](notes.md) before you run it in a folder that will be cleared.
@@ -146,7 +146,7 @@ The words of a drawing can be selected and copied, a sentence over several lines
 ## Into a post or a paper
 
 ```sh
-uv run $S/scripts/figure.py embed fig-a fig-b -o static/figures   # shared figure-style.css and .js, one HTML fragment per figure
+uv run "$S/scripts/figure.py" embed fig-a fig-b -o static/figures   # shared figure-style.css and .js, one HTML fragment per figure
 ```
 
 `make` writes `NAME-figure.tex` around the PDF, and `NAME.tex` for a table: booktabs, checked by compiling it when LaTeX is installed, one column or `table*` by its measured width.
