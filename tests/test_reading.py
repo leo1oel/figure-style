@@ -249,6 +249,13 @@ def test_a_formula_in_a_reading_is_drawn_as_a_formula(drawn):
     assert ["20.5", "-5"] in raised and ["0.5", "3"] in raised
 
 
+def test_check_passes_formulas_in_the_readings_it_points_at(tmp_path):
+    """The parts guide: a formula from fx, fy or say is set as math in the reading too, so check holds nothing against it."""
+    found = checked(tmp_path, """const ax = k.axes("c", { x: 40, y: 30, w: k.W - 140, h: 200, xd: [18, 23], yd: [0, 1], xt: [18, 23], yt: [0, 1], fx: (v) => `$10^{${v}}$`, say: (v) => `$x_{${v.toFixed(1)}}$` });
+      k.curve("c:a", ax, [[18, 0], [23, 1]], { name: "a" }); k.ends("c:n", ax.x + ax.w + 7, [{ id: "a", y: ax.y + 20, text: "a" }]); return 270;""", {"marks": {"c": "the chart"}})
+    assert not [p for p in found if "tspan" in p], found
+
+
 UNREAD = """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1], read: false });
       k.curve("a", ax, [[0, 0.2], [1, 0.8]]); """
 
