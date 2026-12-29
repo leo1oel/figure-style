@@ -389,6 +389,21 @@ def test_after_a_redraw_the_open_page_shows_it_at_the_same_address(example, chro
         tab.wait_for_function(f"{NOTES}.length === 0")
 
 
+def test_a_computer_slow_to_look_up_its_own_name_still_gets_its_page(example, tmp_path, monkeypatch):
+    # Every Python started with this folder on its path waits longer for the name of an address than the command may take, as
+    # where the reverse lookup of 127.0.0.1 goes unanswered.
+    (tmp_path / "sitecustomize.py").write_text(
+        "import socket, time\nreal = socket.gethostbyaddr\nsocket.gethostbyaddr = lambda ip: time.sleep(40) or real(ip)\n")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    folder = example("temperature")
+    link = ran([folder], "--private", "--no-open").splitlines()[0]
+    try:
+        with urllib.request.urlopen(link, timeout=10) as reply:
+            assert reply.status == 200
+    finally:
+        ran([folder], "--stop")
+
+
 def test_the_link_stays_the_same_when_its_server_has_died(example):
     """Intent: the owner keeps the link; after the computer restarts, running notes again brings the page back at it."""
     folder = example("temperature")

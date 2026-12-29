@@ -17,6 +17,7 @@ import secrets
 import shutil
 import signal
 import socket
+import socketserver
 import subprocess
 import sys
 import threading
@@ -126,6 +127,12 @@ class Server(http.server.ThreadingHTTPServer):
     def __init__(self, ip: str, port: int, desk: Desk):
         self.address_family, self.desk = socket.AF_INET6 if ":" in ip else socket.AF_INET, desk
         super().__init__((ip, port), Handler)
+
+    def server_bind(self) -> None:
+        # HTTPServer's own also asks for the name of the address, for a server_name nothing here reads. Where that reverse lookup
+        # goes unanswered it holds the start for half a minute.
+        socketserver.TCPServer.server_bind(self)
+        self.server_port = self.server_address[1]
 
 
 class Handler(http.server.BaseHTTPRequestHandler):

@@ -57,8 +57,8 @@ To see it work without an agent, copy an example and make it:
 
 ```sh
 S=~/.claude/skills/figure-style
-uv run $S/scripts/figure.py new my-figure --like temperature
-uv run $S/scripts/figure.py make my-figure
+uv run "$S/scripts/figure.py" new my-figure --like temperature
+uv run "$S/scripts/figure.py" make my-figure
 ```
 
 ## What you get

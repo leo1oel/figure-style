@@ -1,9 +1,9 @@
 # Notes: the owner marks figures up
 
 ```sh
-uv run $S/scripts/figure.py notes fig-a fig-b --stay    # puts them on one page that stays up, and prints its link
-uv run $S/scripts/figure.py notes fig-a fig-b --wait    # returns when the owner presses Send, and prints the notes
-uv run $S/scripts/figure.py notes fig-a fig-b --stop    # takes the page down and ends its link; the notes stay
+uv run "$S/scripts/figure.py" notes fig-a fig-b --stay    # puts them on one page that stays up, and prints its link
+uv run "$S/scripts/figure.py" notes fig-a fig-b --wait    # returns when the owner presses Send, and prints the notes
+uv run "$S/scripts/figure.py" notes fig-a fig-b --stop    # takes the page down and ends its link; the notes stay
 ```
 
 ## A round
