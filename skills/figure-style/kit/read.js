@@ -9,6 +9,14 @@
 const HOLD = 5, FREE = 10;
 // The reading dot's radius: that of a curve's own dots, and larger once it stands on a measured point.
 const BETWEEN_R = 2.8, ON_R = 3.5;
+// A reading dot and a drawn one this near, in units of the drawing, are at one place: a curve drawn by hand is measured
+// along its path, so its height is a little off the point it runs through.
+const SAME = 1.5;
+// A larger circle is an area or a ring around something, not a point, and a reading dot its size would hide the chart.
+const LARGEST = 8;
+// A line and the dots on it take a strength of their colour that a circle figure.js drew itself does not.
+const hue = (css) => css.replaceAll("-line)", ")");
+const inkOf = (n) => hue(n.style.fill && !["none", "var(--paper)"].includes(n.style.fill) ? n.style.fill : n.style.stroke);
 // How near the pointer has to be to a point of a cloud to take it, in units of the drawing.
 const REACH = 8;
 
@@ -46,6 +54,32 @@ const bent = (runs) => runs.some((run) => {
   return run.some(([x, y]) => Math.abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / long > 2);
 });
 
+// Where a mark stands and how far it reaches; only a circle says so in its attributes.
+function placeOf(n) {
+  if (n.tagName === "circle") return { x: +n.getAttribute("cx"), y: +n.getAttribute("cy"), r: +n.getAttribute("r") };
+  const b = n.getBBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 };
+}
+
+// A mark drawn with measured: [x, y] is a measured point of the curve it lies on. It is kept apart from the curve's own
+// knots, as one marked point must not turn the rest of the curve into values read between measurements.
+function markedOf(k) {
+  for (const { node, at, key } of k.marked) {
+    if (!node.isConnected) continue;
+    const fault = (why) => k.faults.push(`${key}: measured ${why}`), [x, y] = at, here = placeOf(node);
+    // A triangle's box is off its centre, hence more room than SAME.
+    const chart = k.reads.find((c) => c.parent === node.parentNode && Math.hypot(c.px(x) - here.x, c.py(y) - here.y) <= 2);
+    if (!chart) { fault("is [x, y] in the data's own terms, where the mark is drawn on a chart of k.axes"); continue; }
+    if (chart.unread) continue;
+    if (chart.series.some((s) => s.cloud)) { fault("has no place in a chart with a scatter; give the point to k.scatter"); continue; }
+    const off = (s) => { const h = heightOf(s.runs, chart.px(x)); return h == null ? Infinity : Math.abs(h - chart.py(y)); };
+    const on = chart.series.filter((s) => off(s) <= 2), mine = on.filter((s) => hue(s.paint) === inkOf(node));
+    const best = (mine.length ? mine : on).sort((a, b) => off(a) - off(b))[0];
+    if (best) (best.marked ??= []).push([x, y]);
+    else fault("is for a point on a curve of its chart; points on their own go to k.scatter");
+  }
+}
+
 // Once figure.js has drawn: curves drawn by hand join the chart they lie in. Two of them that share a place no k.axes
 // made have no line to read them by, which is a fault.
 function curvesOf(k) {
@@ -59,6 +93,7 @@ function curvesOf(k) {
     if (chart) chart.series.push({ key, id: key.split(":").at(-1), name: key.split(":").at(-1), paint: node.style.stroke, runs, knots: null, step: (chart.yd[1] - chart.yd[0]) / chart.h });
     else if (to - from >= 60 && bent(runs)) own.push({ key, parent: node.parentNode, box: [from, top, to, foot] });
   }
+  markedOf(k);
   for (const c of k.reads) if (c.unread && !c.stops && c.series.length > 1 && !c.series.some((s) => s.cloud)) k.faults.push(`chart ${c.key}: read: false is for a chart of one curve; with ${c.series.length} the grey line is how they are compared`);
   for (const [i, a] of own.entries()) {
     const b = own.slice(i + 1).find((b) => b.parent === a.parent && Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]) > 0.5 * Math.min(a.box[2] - a.box[0], b.box[2] - b.box[0]) && Math.min(a.box[3], b.box[3]) > Math.max(a.box[1], b.box[1]));
@@ -111,6 +146,12 @@ function mountReading(svg) {
       c.dots = c.series.flatMap((s) => s.cloud.map(([x, y]) => ({ s, x, y, cx: c.px(x), cy: c.py(y) }))).sort((a, b) => a.cx - b.cx || a.cy - b.cy);
     }
     placed(kit);
+    // Before this drawing's reading dots join the charts.
+    for (const c of charts) {
+      const said = kit.marked.map((m) => m.node).filter((n) => n.parentNode === c.parent);
+      const circles = [...c.parent.querySelectorAll(":scope > circle:not(.reading)")].filter((n) => !n.fgs?.skip && +n.getAttribute("r") <= LARGEST);
+      c.drawn = [...new Set([...circles, ...said])];
+    }
     const frame = svg.getBoundingClientRect(), unit = scale();
     const patches = [...svg.querySelectorAll("rect.halo")].map((n) => n.getBoundingClientRect());
     // A value standing at rest gives its place to the one read, so it is not among the words that come back under the line.
@@ -122,7 +163,7 @@ function mountReading(svg) {
       // The patches under words, in the chart's own coordinates.
       c.patches = patches.map((q) => ({ left: (q.left - frame.left) / unit - c.off[0], right: (q.right - frame.left) / unit - c.off[0], top: (q.top - frame.top) / unit - c.off[1], bottom: (q.bottom - frame.top) / unit - c.off[1] }));
       // The measured places along x, which the line settles on; a chart read at stops or by its points needs none.
-      c.knots = c.stops || c.cloud ? [] : c.series.flatMap((s) => (s.knots || []).map(([x]) => ({ x, p: c.px(x) }))).sort((a, b) => a.p - b.p).filter((q, i, all) => !i || q.p - all[i - 1].p > 0.01);
+      c.knots = c.stops || c.cloud ? [] : c.series.flatMap((s) => [...(s.knots || []), ...(s.marked || [])].map(([x]) => ({ x, p: c.px(x) }))).sort((a, b) => a.p - b.p).filter((q, i, all) => !i || q.p - all[i - 1].p > 0.01);
       // The words the x under the axis may have to stand in for: the axis' own numbers and whatever else is written there.
       c.under = [...c.parent.querySelectorAll("text")].filter((n) => { if (statics.has(n)) return false; const t = n.getBBox(); return t.y < c.y + c.h + 21 && t.y + t.height > c.y + c.h + 4 && t.x < c.x + c.w + 30 && t.x + t.width > c.x - 30; });
       c.line = c.stops || c.cloud ? null : el(c.parent, "line", { class: "reading cursor measure", y1: c.y, y2: c.y + c.h, visibility: "hidden" }, [...c.parent.children].find((n) => n.tagName === "text") ?? null);
@@ -199,19 +240,23 @@ function mountReading(svg) {
   }
 
   // Under a word's patch a mark is out of sight, and a dot there would lie on the word.
-  const covered = (c, x, y) => c.patches.some((q) => x + 3.5 > q.left && x - 3.5 < q.right && y + 3.5 > q.top && y - 3.5 < q.bottom);
+  const covered = (c, x, y, r) => c.patches.some((q) => x + r > q.left && x - r < q.right && y + r > q.top && y - r < q.bottom);
+  const apart = (n, x, y) => { const at = placeOf(n); return Math.hypot(at.x - x, at.y - y); };
+  const dotsAt = (c, x, y) => c.drawn.filter((n) => apart(n, x, y) <= SAME);
+  // The radius at a measured point: as much over the largest dot drawn there as ON_R is over a curve's own.
+  const over = (dots) => Math.max(ON_R, ...dots.map((n) => placeOf(n).r + ON_R - BETWEEN_R));
   const ringed = (c, s, x, y, r) => {
     s.ring.setAttribute("r", r);
     s.ring.setAttribute("cx", x);
     s.ring.setAttribute("cy", y);
-    s.ring.setAttribute("visibility", covered(c, x, y) ? "hidden" : "visible");
+    s.ring.setAttribute("visibility", covered(c, x, y, Math.max(ON_R, r)) ? "hidden" : "visible");
   };
 
   // One point of a cloud, or nothing: between the points there is no value to say.
   function take(c, d) {
     rest(c);
     if (!d) return;
-    ringed(c, d.s, d.cx, d.cy, ON_R);
+    ringed(c, d.s, d.cx, d.cy, over(dotsAt(c, d.cx, d.cy)));
     d.s.place?.static?.setAttribute("visibility", "hidden");
     write(d.s, spoken(+d.y.toPrecision(12), c.say), false);
     row(c);
@@ -230,17 +275,24 @@ function mountReading(svg) {
     }
     // On a measured point the x said is that point's, as its value is.
     let stood = null;
+    const real = [];
     for (const s of c.series) {
-      const knot = s.knots?.find((q) => Math.abs(c.px(q[0]) - p) <= 0.01), on = !!knot;
+      const here = (q) => Math.abs(c.px(q[0]) - p) <= 0.01, own = s.knots?.find(here), knot = own ?? s.marked?.find(here), on = !!knot;
       let cx = p, cy = heightOf(s.runs, p);
       // On a measured point the dot is that point's own, which whiskers set side by side move off its x.
-      if (on) [stood, cx, cy] = [knot[0], c.px(knot[0]) + s.shift, c.py(knot[1])];
+      if (on) [stood, cx, cy] = [knot[0], c.px(knot[0]) + (own ? s.shift : 0), c.py(knot[1])];
       s.place?.static?.setAttribute("visibility", "hidden");
       if (cy == null) { s.ring.setAttribute("visibility", "hidden"); write(s, "", false); continue; }
-      ringed(c, s, cx, cy, on || (c.stops && !s.knots) ? ON_R : BETWEEN_R);
+      // A dot of its own colour on a curve drawn by hand is a point of it too, as far as size and order go.
+      const dots = dotsAt(c, cx, cy), point = on || (!s.knots && dots.some((n) => inkOf(n) === hue(s.paint))), r = point ? over(dots) : c.stops && !s.knots ? ON_R : BETWEEN_R;
+      ringed(c, s, cx, cy, r);
+      // Any other dot goes under a drawn point it would cover, as that point is data and this is a place on a line.
+      if (point) real.push(s.ring);
+      else c.parent.insertBefore(s.ring, c.drawn.find((n) => apart(n, cx, cy) < placeOf(n).r + r) ?? null);
       const near = !!s.knots && !on, v = on ? +knot[1].toPrecision(12) : told(yOf(c, cy), c.ylog ? (yOf(c, cy - 1) - yOf(c, cy)) : s.step);
       write(s, (near ? "≈" : "") + spoken(v, c.say), near);
     }
+    for (const ring of real) c.parent.appendChild(ring);
     row(c);
     const step = c.xlog ? (x * Math.log(c.xd[1] / c.xd[0])) / c.w : (c.xd[1] - c.xd[0]) / c.w, words = spoken(c.stops ? x : stood != null ? +stood.toPrecision(12) : told(x, step), c.fx);
     under(c, p, words);

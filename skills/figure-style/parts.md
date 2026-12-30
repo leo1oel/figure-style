@@ -78,10 +78,15 @@ Later marks cover earlier ones.
   ```
 
   Under the pointer the chart reads each curve: `say(v)` writes a value where `fy` is too coarse for one, such as `"2.4%"` on an axis of whole tens.
-  Measured points are those with dots, or all of a curve of at most 12.
+  Measured points are those with dots, all of a curve of at most 12, and any mark you draw with `measured: [x, y]`.
   Within 5 screen pixels of one's x the line stands on it, the dot grows and the measured number is read; from 10 pixels on the line is under the pointer, evenly in between, and two points nearer than 20 pixels share the way.
   Between measured points the dot is as small as the curve's own and the value has `≈` before it.
+  On a point drawn larger than a curve's own, such as with `k.circle`, the reading dot is larger than that point.
+  The dots on measured points lie over the others, and a drawn point lies over the dot of a curve that only passes by it.
   Arrow keys step a fortieth of the axis and stop on a measured point on the way.
+  A point you draw yourself on a curve, with `k.circle` or `k.mark`, is measured once you say so with `measured: [x, y]`, its values in the data's terms: `k.circle("low", ax.px(x), ax.py(y), 4.5, {fill: "c1", measured: [x, y]})`.
+  The line settles on it as on a curve's own dot; a mark without it, such as a knob or a highlight, stays decoration to the line.
+  It belongs to the curve through it, of its colour where several are; `make` names one that lies on no curve.
   `fx` writes the x under the axis.
   A grey line marks the x being read, unless the x goes only from stop to stop: `stops: [x, …]` reads these x alone, picking out each curve's dot there, as happens by itself where `fx` turns every tick into a word.
   Charts with the same `xl`, `xd` and `xlog` are read together.
