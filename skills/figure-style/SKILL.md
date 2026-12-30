@@ -20,6 +20,8 @@ One command turns the folder into every output and checks it.
 2. **Write the sentence**: what the reader should believe after looking, true to the numbers you have.
    It is the title.
    Without one, ask what the figure is for.
+   For a post or a note, first find where figures go: paragraph by paragraph, list what a reader has to picture to follow it, such as how two ways differ, how something happens, who decides, who waits for whom, how parts fit together or what numbers do.
+   Then choose which to draw, diagrams as much as charts, and write each one its sentence.
 3. **Pick the form from the sentence** in the table below and start from its example:
    ```sh
    S="<this skill's folder>"
@@ -65,6 +67,8 @@ One command turns the folder into every output and checks it.
 | who is ahead, by how much, how sure | a bar per thing from zero, sorted, with its whisker | `k.rows` | `compressors` |
 | how two or three compare on each of several things | standing bars in groups, with a legend | `k.bars`, `k.legend` | `compressors` |
 | what happens in what order, what feeds what | boxes and arrows, still | `k.flow` | `clip-flow` |
+| how several ways to the same end differ | each way drawn alike, one above another or side by side, so only what differs changes | `k.rect`, `k.line`, `k.panels` | `prefetch` |
+| who does or decides what over one stretch of time, and who waits | a lane each on one time axis, the work and the waiting as stretches of it | `k.rect`, `k.text` | `prefetch` |
 | exact values to look up or compare | a real table | `"table"` | `clip-models` |
 | what a model reads, says or does to a picture | the real text or picture, marked | `k.prose`, `k.image`, `k.cuts` | `tokens` |
 | how a whole divides, before and after, who sees whom, an angle | a bar, two joined columns, a grid, the angle | `k.split`, `k.line`, `k.rect` | `six-ways` |
