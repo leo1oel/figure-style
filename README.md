@@ -121,7 +121,8 @@ The style is written down in [rules.md](skills/figure-style/rules.md), and every
 A rule a program can check belongs in [scripts/rules.py](skills/figure-style/scripts/rules.py) too, with a test that fails without it.
 
 ```sh
-# the tests
+# the tests; once before, for the ones that run in WebKit:
+uv run --with "playwright>=1.50" playwright install webkit
 uv run --with pytest --with "playwright>=1.50" --with "pypdf>=5" --with hypothesis --with pyyaml --with pytest-xdist pytest -q -n 3
 # the pictures above, after an example or the style has changed
 uv run tools/readme_images.py

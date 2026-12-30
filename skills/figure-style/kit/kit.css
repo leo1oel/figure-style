@@ -36,12 +36,15 @@
 .fgs .rail em::before{content:"";position:absolute;left:50%;top:0;height:4px;width:1px;background:var(--ink);opacity:.45}
 .fgs .named output,.fgs .named em{font-family:inherit}
 .fgs .rail em.on{color:var(--key)}
-.fgs .named .rail:last-child{margin-right:5px}
 .fgs .named em:first-of-type{transform:none}
 .fgs .named em:first-of-type::before{left:0}
 .fgs .named em:last-of-type{transform:translateX(-100%)}
 .fgs .named em:last-of-type::before{left:calc(100% - 1px)}
-.fgs .rail input{position:absolute;inset:0;width:100%;height:28px;margin:0;opacity:0;cursor:ew-resize;touch-action:none}
+.fgs .named .rail:last-child{margin-right:8px}
+/* Half a thumb past each end of the rail, so the thumb's middle runs where the dot does and the whole dot takes the hand. */
+.fgs .rail input{position:absolute;top:0;left:-8px;width:calc(100% + 16px);height:28px;margin:0;opacity:0;cursor:ew-resize;touch-action:none;-webkit-appearance:none;appearance:none}
+.fgs .rail input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:28px}
+.fgs .rail input::-moz-range-thumb{width:16px;height:28px;border:0}
 .fgs .rail input:focus-visible~u{outline:2px solid var(--key);outline-offset:3px}
 .fgs .live{margin:8px 0 0;font-size:13px;color:var(--ink);min-height:1.6em;text-wrap:pretty}
 .fgs .live b{font:400 12.5px/1.6 var(--mono);color:var(--key)}
