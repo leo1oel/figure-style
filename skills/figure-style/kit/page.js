@@ -310,6 +310,10 @@ function mount(root, spec, draw, table, desk) {
       if (g.drag) { state.pointer = null; redraw(); }
     };
     addEventListener("pointerup", () => { state.pressed = false; unpick(); });
+    // A hand that holds the figure selects nothing. WebKit starts to select despite the `user-select: none` the hold puts on the
+    // drawing, whose words stay selectable. On the document, as the selection may start at words outside the figure.
+    // Not preventDefault on the press, which would also keep the drawing from taking the focus its arrow keys need.
+    document.addEventListener("selectstart", (e) => { if (grip) e.preventDefault(); });
     document.addEventListener("selectionchange", unpick);
     // A sentence broken over several lines, or into pieces that answer the pointer, is copied as the one it is.
     root.addEventListener("copy", (e) => {
