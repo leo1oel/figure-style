@@ -10,7 +10,7 @@ You say what the figure should show; the agent writes a small folder of words an
 <img src="docs/images/table.png" width="49%" align="top" alt="A table of nine CLIP image encoders with their photo size, width and ImageNet accuracy, the best accuracy marked">
 </p>
 
-These are three of the [eight examples](skills/figure-style/examples) that come with the skill.
+These are three of the [nine examples](skills/figure-style/examples) that come with the skill.
 On their web pages the slider moves, the box turns with the mouse and the table sorts by any column of numbers.
 
 ## Install

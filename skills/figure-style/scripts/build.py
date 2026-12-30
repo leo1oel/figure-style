@@ -8,6 +8,7 @@ import html
 import json
 import mimetypes
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import colour
@@ -16,9 +17,11 @@ SKILL = Path(__file__).resolve().parent.parent
 # A real bold: a browser-made one is printed as a Type 3 font, which many venues reject.
 FONTS = [("Fgs Mono", "ioskeley-mono.woff2", "normal", 400), ("Fgs Mono", "ioskeley-mono-bold.woff2", "normal", 700),
          ("Fgs Serif", "stix-two-italic.woff2", "italic", 400)]
-KIT = ("kit.js", "parts.js", "scene.js", "table.js", "read.js", "page.js", "notes-store.js", "notes.js")
+KIT = ("kit.js", "parts.js", "things.js", "scene.js", "table.js", "read.js", "page.js", "notes-store.js", "notes.js")
 # The widest text a page holds in two columns, a little over IEEE's 7.16, and the space between them.
 PAGE_IN, GUTTER_IN = 7.5, 0.25
+# Far more than a hand can tell apart on a slider, and check reads every one.
+MOST_STEPS = 1000
 UNITS_PER = {"in": 96, "pt": 96 / 72, "mm": 96 / 25.4, "cm": 96 / 2.54}
 
 
@@ -55,6 +58,56 @@ def by_language(value, where="") -> str | None:
     return next((w for v in value if (w := by_language(v, where))), None) if isinstance(value, list) else None
 
 
+def run_of(run: dict) -> list:
+    """{"from", "to", "step"} as the numbers it stands for, written as short as the step is."""
+    wrong = FigureError(f'figure.json "slider": "values" is {json.dumps(run)}; write a list, or {{"from": 0, "to": 15, "step": 0.1}} with "to" a whole number of steps above "from"')
+    if run.keys() != {"from", "to", "step"} or not all(isinstance(v, (int, float)) for v in run.values()) or run["step"] <= 0 or run["to"] <= run["from"]:
+        raise wrong
+    start, end, step = (Decimal(str(run[k])) for k in ("from", "to", "step"))
+    count, rest = divmod(end - start, step)
+    if rest or count > MOST_STEPS:
+        raise wrong
+    values = [start + i * step for i in range(int(count) + 1)]
+    return [int(v) if v == v.to_integral_value() else float(v) for v in values]
+
+
+def declared(source: str) -> set[str]:
+    """The functions a script declares at its outermost level, which is where they start a line."""
+    return set(re.findall(r"^(?:async[ \t]+)?function[ \t]+(\w+)", source, re.M))
+
+
+def joined(folder: Path, use, own: str) -> str:
+    """The shared files figure.json "use" lists, then figure.js, as one script."""
+    if use is None:
+        use = []
+    if not isinstance(use, list) or not all(isinstance(f, str) for f in use):
+        raise FigureError(f'figure.json "use" is {json.dumps(use)}; it lists script files, such as ["../lib/shared.js"]')
+    scripts = []
+    for file in use:
+        try:
+            scripts.append((file, (folder / file).read_text()))
+        except OSError as e:
+            raise FigureError(f'figure.json "use": {file} cannot be read from {folder}: {e.strerror}') from e
+    scripts.append(("figure.js", own))
+    # JavaScript lets a later function of one name replace the earlier without a word, and the first caller then fails far from the cause.
+    where: dict[str, str] = {}
+    for file, source in scripts:
+        for name in sorted(declared(source)):
+            if name in where:
+                raise FigureError(f"function {name} is declared in {where[name]} and again in {file}, and the second silently replaces the first; rename one")
+            where[name] = file
+    for name in ("mount", "desk"):
+        if name in where:
+            raise FigureError(f"{where[name]}: the page has a {name} of its own, which a function of that name would hide; rename yours")
+    for file, source in scripts:
+        if m := re.search(r"^(?:(?:async[ \t]+)?function[ \t]+table[ \t]*|(?:const|let)[ \t]+table[ \t]*=[ \t]*(?:async[ \t]*)?)\(([^)]*)\)", source, re.M):
+            first = m[1].strip()
+            # The real table's function takes one object, {data, tab, t}.
+            if first and not first.startswith("{") and ("," in first or first.split("=")[0].strip() == "k"):
+                raise FigureError(f"{file}: a function named table is taken for the real table, which the page calls as table({{data, tab, t}}); yours takes ({m[1]}), so give it another name, such as drawTable")
+    return "\n".join(source for _, source in scripts if source)
+
+
 def load(folder: Path) -> dict:
     if not (folder / "figure.json").is_file():
         raise FigureError(f"{folder} has no figure.json")
@@ -70,7 +123,7 @@ def load(folder: Path) -> dict:
     if where := by_language({k: v for k, v in meta.items() if k != "data"}):
         raise FigureError(f'figure.json "{where}" holds a string for each language; a figure is in English, so write the English one alone')
     script = folder / "figure.js"
-    meta["js"] = script.read_text() if script.is_file() else ""
+    meta["js"] = joined(folder, meta.get("use"), script.read_text() if script.is_file() else "")
     if not meta["js"] and "table" not in meta:
         raise FigureError(f'{folder} has neither a figure.js to draw with nor a "table" in figure.json')
     meta["folder"] = folder
@@ -84,6 +137,8 @@ def load(folder: Path) -> dict:
             continue
         if not isinstance(held, dict) or (needed and not held.get(needed)):
             raise FigureError(f'figure.json "{name}" is {json.dumps(held)}; it needs {{"{needed}": …}}, as SKILL.md writes it' if needed else f'figure.json "{name}" is {json.dumps(held)}; SKILL.md has what it may hold')
+    if isinstance((meta.get("slider") or {}).get("values"), dict):
+        meta["slider"]["values"] = run_of(meta["slider"]["values"])
     # A layout written here reaches the page as a list of values and stops the drawing with "panels.forEach is not a function".
     values = (meta.get("slider") or {}).get("paper")
     if values is not None and not isinstance(values, list):

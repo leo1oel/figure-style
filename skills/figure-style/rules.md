@@ -79,6 +79,26 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
   An icon is for the one or two things that neither a word nor a drawing says as fast, never one for every step.
 - Curves differ in colour and in nothing else: the same solid line, the same round dots, and the name at the end, which colour-blind readers and print keep.
 
+- An arrow between two things that stand in a row is level, and one between two in a column is upright.
+  Slant one only where the ends really stand at different places, and then by 5 degrees or more.
+- Ways or routes set side by side line up: the same steps at the same places, and arrows that part from one thing mirroring each other round its middle.
+
+## Schematics
+
+A schematic draws the things themselves and what happens to them, such as an arm, a parcel and a belt, where the sentence is about how something goes.
+
+- Before drawing, sort what you draw into what the source says and what you made up to show it, such as a speed, a size or the order of two steps the source leaves open.
+  The caption calls the made-up part what it is, by name: "made-up times and speed".
+- What the source does not say is not drawn as if it did.
+  Where the reader needs to see that something goes there, let it fade out (`fade`) or leave it dashed, and give it no number.
+- The real thing is drawn by its own shape, a few strokes each; a part that does nothing in the sentence is left out.
+- Where the process changes over time or along a quantity, try telling it with a slider or time that runs before settling on a still picture.
+  Keep whichever says it more clearly: a still picture of the steps side by side often does.
+- Time runs by itself once the figure is in view and stops when a hand takes the slider; a quantity waits for a hand.
+  Neither is added where the still picture is as clear.
+- Where the wait is the point, play it at real speed; where it is not, compress it, and say which where a reader could take it for real time.
+- The moment that stands when nothing moves, in print too, is the one where the ways differ most: set it with the slider's `"start"`.
+
 ## Intervals
 
 - An interval is a whisker: a thin line with a tiny cap at each end, in ink on a bar, in its curve's colour on a curve.
@@ -126,5 +146,5 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
 - All words are English: the sentence, the caption, the labels, and what pointing brings up.
 - Cover each label with a finger: where the figure still says its sentence, the label goes.
 
-`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, curves sharing a chart that nothing reads under the pointer, a curve that is read but not drawn, pointing that only changes how dark things are, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
+`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, straight arrows a few degrees off level or upright, arrows from one place that nearly mirror each other but do not, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, curves sharing a chart that nothing reads under the pointer, a curve that is read but not drawn, pointing that only changes how dark things are, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
 Its lines say what to change.

@@ -1,0 +1,22 @@
+{
+  "says": "A robot that looks again before it grabs finds the parcel where it now is",
+  "caption": "Schematic with made-up times and speed: each look takes 1.25 to 1.5 s, thinking takes 5 s, and the belt never stops. The dashed box is where the robot last saw the parcel.",
+  "alt": "Two robot arms over moving belts. The one that looked only once reaches for where the parcel was and misses it; the one that looks again before grabbing picks it up",
+  "marks": {
+    "way": "one of the two programs",
+    "arm": "the robot's arm",
+    "belt": "the belt, which never stops",
+    "parcel": "the parcel to pick up",
+    "seen": "where the robot last saw the parcel",
+    "scene": "what happens on the belt",
+    "loop": "what the program sees, and the move it sends back",
+    "code": "the program; the lit line is running",
+    "time": "what the robot is doing, to scale; the line above is now",
+    "end": "how it came out"
+  },
+  "width": 680,
+  "slider": {"label": "time", "unit": " s", "digits": 1, "values": {"from": 0, "to": 10, "step": 0.1}, "start": 9.3},
+  "play": {"seconds": 10, "loop": true, "sweep": true},
+  "paper": {"layout": "single", "columns": 2},
+  "text": {"once": "Look once", "again": "Look again", "missed": "misses", "picked": "picks it up", "look": "look", "relook": "look again", "think": "think", "grab": "grab"}
+}

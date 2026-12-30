@@ -32,8 +32,8 @@ CHINESE = r"[\u2e80-\u9fff\u3000-\u303f\uff00-\uffef]+"
 
 # What figure.json may hold, by where it stands; the first row is the top. A name nothing reads is a slip that would pass in silence, such as "source" for "credits".
 NAMES = {where: names.split() for where, names in {
-    "": "says caption credits marks text data images icons alt means slider tabs turn play paper web table width point",
-    "slider": "label values start marks unit scale names paper handle",
+    "": "says caption credits marks text data images icons alt means slider tabs turn play paper web table width point use",
+    "slider": "label values start marks unit digits scale names paper handle",
     "turn": "yaw pitch min max",
     "play": "seconds rest loop sweep",
     "paper": "layout tab columns",
