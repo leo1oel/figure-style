@@ -133,7 +133,7 @@ function wholeDashes(n, d, paper) {
 
 function makeKit(svg, env) {
   const k = { W: env.width, paper: env.paper, value: env.value, values: env.values, tab: env.tab, pointer: env.pointer, data: env.data,
-    time: env.time, turn: env.turn, suffix: env.suffix, follows: [], said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [],
+    time: env.time, turn: env.turn, suffix: env.suffix, follows: [], said: null, may: [], pictures: [], charts: [], curves: [], whiskers: [], arrows: [], faults: [], marked: [],
     // For the reading (read.js): charts, names a value can stand beside, and paths figure.js drew by hand; `inside` counts the parts now drawing.
     reads: [], places: [], loose: [], inside: 0 };
   const put = (tag, attrs, key, text) => {
@@ -149,6 +149,8 @@ function makeKit(svg, env) {
   const means = (n, o) => {
     if (o.note === false) n.fgs = { skip: true };
     else if (o.data) n.fgs = o.data;
+    // Said outright, never guessed from where a mark lies or what it carries: a knob or a labelled guess lies on a curve too.
+    if (o.measured) k.marked.push({ node: n, at: o.measured, key: n.getAttribute("data-key") });
     return n;
   };
   // A mark is outlined or filled; asking for one leaves the other off.

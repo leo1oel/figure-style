@@ -463,3 +463,55 @@ def test_a_point_nothing_reads_lies_over_the_dot_of_a_curve_drawn_by_hand(drawn)
     """The owner: a real point that figure.js drew itself is not covered by the reading of another curve."""
     tab = drawn(AXES + """ k.path("own", "M40 90L340 130L640 170", { stroke: "s4" }); k.circle("run", 340, 130, 4, { fill: "c1" }); return 270;""")
     assert tab.evaluate(RINGS, [340, 120]) == [["read", "s4", 2.8], ["drawn", "c1", 4]]
+
+
+# A curve of 61 points without dots, with its lowest, at x 340 on the screen, marked by figure.js.
+LOWEST = AXES + """ const pts = Array.from({ length: 61 }, (_, i) => [10 * i, 0.2 + ((i - 30) / 40) ** 2]);
+  k.curve("a", ax, pts, { name: "a" }); k.ends("n", 660, [{ id: "a", y: 60, text: "a" }]);"""
+
+
+@pytest.mark.parametrize("shape", [
+    """k.circle("low", 340, 190, 4.5, { measured: [300, 0.2] });""",
+    """k.mark("low", "diamond", 340, 190, 4, { measured: [300, 0.2] });""",
+], ids=["a circle", "another shape"])
+def test_a_point_figure_js_says_is_measured_holds_the_line_like_a_dot(drawn, shape):
+    """The owner: a point figure.js drew on a curve is settled on and grows as a curve's own dot does, with no ≈."""
+    tab = drawn(f"{LOWEST} {shape} return 270;")
+    assert [v for v in tab.evaluate(MOVED, [100, 120])["values"]][0] != "0.2"
+    for x, line, grown in [(344, 340, True), (347.5, 345, False), (351, 351, False), (336, 340, True)]:
+        seen = tab.evaluate(MOVED, [x, 120])
+        ring = tab.locator("circle.reading.cursor")
+        assert seen["line"] == pytest.approx([line], abs=0.05), x
+        assert (float(ring.get_attribute("r")) > 3.5) == grown, x
+        assert not any("≈" in v for v in seen["values"]), x
+    assert tab.evaluate(MOVED, [340, 120])["values"] == ["0.2", "300"]
+
+
+def test_a_marked_point_leaves_the_curve_as_it_was_elsewhere(drawn):
+    """The owner: one marked point does not make the rest of a curve a guess, or its value the curve's at rest."""
+    tab = drawn(f"""{LOWEST} k.circle("low", 340, 190, 4.5, {{ measured: [300, 0.2] }}); return 270;""")
+    assert tab.evaluate("[...document.querySelectorAll('text.reading')].map((n) => n.textContent).join('')") == ""
+
+
+@pytest.mark.parametrize("decoration", ["{}", '{ data: { kind: "point", series: "a", x: 300, value: 0.2 } }'], ids=["bare", "with data"])
+def test_a_mark_not_said_to_be_measured_does_not_hold_the_line(drawn, decoration):
+    """The owner: a dot that is only there to be seen must not be taken for a measured point."""
+    tab = drawn(f"""{LOWEST} k.circle("low", 340, 190, 4.5, {decoration}); return 270;""")
+    assert tab.evaluate(MOVED, [344, 120])["line"] == pytest.approx([344], abs=0.05)
+
+
+def test_a_measured_point_of_a_curve_drawn_by_hand_holds_the_line(drawn):
+    """The owner: registering works on a curve stroked with k.path too."""
+    tab = drawn(AXES + """ k.path("own", "M40 90L340 130L640 170", { stroke: "c1" }); k.circle("run", 340, 130, 4, { fill: "c1", measured: [300, 0.5] }); return 270;""")
+    assert tab.evaluate(MOVED, [344, 120]) == {"line": [340], "dots": [[340, 130]], "values": ["0.5", "300"]}
+
+
+@pytest.mark.parametrize("js, said", [
+    ("""k.curve("a", ax, [[0, 0.5], [600, 0.5]]); k.circle("p", 340, 70, 4, { measured: [300, 0.8] });""", "on a curve"),
+    ("""k.curve("a", ax, [[0, 0.5], [600, 0.5]]); k.circle("p", 340, 130, 4, { measured: [200, 0.5] });""", "where the mark is drawn"),
+    ("""k.scatter("run", ax, [{ id: "a", points: [[100, 0.5]] }]); k.circle("p", 340, 130, 4, { measured: [300, 0.5] });""", "k.scatter"),
+], ids=["off every curve", "other values than where it stands", "in a chart of points"])
+def test_check_names_a_measured_point_the_chart_cannot_read(tmp_path, js, said):
+    """The owner: a registration that does nothing is said, not left silent."""
+    found = checked(tmp_path, AXES + js + " return 280;")
+    assert any("p: measured" in p and said in p for p in found), found

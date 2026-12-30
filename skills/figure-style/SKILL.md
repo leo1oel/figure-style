@@ -94,7 +94,7 @@ No line under the figure asks the reader to point.
   - **A scatter**, each point a result of its own: draw it with `k.scatter`, and only a real point under the pointer is picked out, with its own value.
     Where there is no point nothing shows.
     Never add a curve that is not drawn, such as a running average, so that a line has something to read.
-  Curves you stroke with `k.path` inside the chart are read too.
+  Curves you stroke with `k.path` inside the chart are read too, and a point you draw on a curve yourself takes `measured: [x, y]` to be read as one.
   Your part is to name the curves, with `k.ends` or `k.legend` under the series' id, and to keep room for a value beside each name.
   Charts that share an x axis are read together, scatters excepted.
   A chart that already says all there is to read takes `read: false`, unless several curves share a value at every x.
