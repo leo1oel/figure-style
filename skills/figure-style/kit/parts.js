@@ -11,6 +11,31 @@ function sameArrow(k, key, { line = "measure", stroke = "ink", dashed = false, h
   const least = k.paper ? 12 : 15;
   if (dashed && run < least) k.faults.push(`arrow ${key}: only ${Math.round(run)} units of its dashed line run up to its head, which shows as a stub; give it ${least} or more, or make it solid`);
   k.arrows.push(me);
+  return me;
+}
+
+// An arrow a few degrees off level or upright is read as a slip, not as a direction.
+const TILT = Math.tan((5 * Math.PI) / 180);
+const tilted = (dx, dy) => {
+  const [along, off, way] = Math.abs(dx) >= Math.abs(dy) ? [Math.abs(dx), Math.abs(dy), "level"] : [Math.abs(dy), Math.abs(dx), "upright"];
+  return off > 0.3 && off < along * TILT ? { way, off } : null;
+};
+
+// Arrows that part from one thing, or come together at one, mirror each other. A fan that nearly does is off centre.
+function unevenFans(arrows) {
+  const fans = new Map(), out = [];
+  for (const a of arrows) if (a.ends) {
+    const at = `${a.kind} ${Math.round(a.ends[0])} ${Math.round(a.ends[2])}`;
+    fans.set(at, [...(fans.get(at) ?? []), a]);
+  }
+  for (const fan of fans.values()) {
+    const rise = fan.map((a) => a.ends[3] - a.ends[1]).sort((p, q) => p - q), spread = (i) => Math.max(...fan.map((a) => a.ends[i])) - Math.min(...fan.map((a) => a.ends[i]));
+    if (fan.length < 2 || Math.abs(spread(3) - spread(1)) < 4) continue;
+    // Half the difference of a pair is how far the single end stands from where it would mirror them.
+    const off = Math.max(...rise.map((v, i) => Math.abs(v + rise[rise.length - 1 - i]))) / 2;
+    if (off > 0.3 && off < 5) out.push(`arrows ${fan.map((a) => a.key).join(", ")}: they spread from one place and are ${fixed(off)} units off mirroring each other; centre the single end on the middle of the other ends`);
+  }
+  return out;
 }
 
 function addParts(k) {
@@ -212,8 +237,10 @@ function addParts(k) {
   // o.bend bows the line sideways by that many units; o.both puts a head on each end.
   k.arrow = (key, x1, y1, x2, y2, given = {}) => {
     const o = { line: "measure", ...given }, len = Math.hypot(x2 - x1, y2 - y1) || 1;
-    sameArrow(k, key, given, len);
-    const bend = o.bend || 0, cx = (x1 + x2) / 2 - ((y2 - y1) / len) * bend * 2, cy = (y1 + y2) / 2 + ((x2 - x1) / len) * bend * 2;
+    const me = sameArrow(k, key, given, len), bend = o.bend || 0, slip = !bend && tilted(x2 - x1, y2 - y1);
+    if (!bend) me.ends = [x1, y1, x2, y2];
+    if (slip) k.faults.push(`arrow ${key}: its ends are ${fixed(slip.off)} units off ${slip.way}; make it ${slip.way}, or slant it by 5 degrees or more`);
+    const cx = (x1 + x2) / 2 - ((y2 - y1) / len) * bend * 2, cy = (y1 + y2) / 2 + ((x2 - x1) / len) * bend * 2;
     const n = k.path(key, bend ? `M${fixed(x1)} ${fixed(y1)}Q${fixed(cx)} ${fixed(cy)} ${fixed(x2)} ${fixed(y2)}` : `M${fixed(x1)} ${fixed(y1)}L${fixed(x2)} ${fixed(y2)}`, o);
     head(key, x2, y2, bend ? Math.atan2(y2 - cy, x2 - cx) : Math.atan2(y2 - y1, x2 - x1), o);
     if (o.both) head(`${key}:0`, x1, y1, bend ? Math.atan2(y1 - cy, x1 - cx) : Math.atan2(y1 - y2, x1 - x2), o);

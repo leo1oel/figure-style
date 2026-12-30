@@ -70,9 +70,16 @@ function mount(root, spec, draw, table, desk) {
     if (p < 1) redraw();
     return s.x;
   };
-  const kit = (parent, width, over, suffix) => makeKit(svg, { parent, width, value: state.value, values: slider ? slider.paper || slider.values : null, tab: state.tab, paper, pointer: state.pointer,
+  const kit = (parent, width, over, suffix) => makeKit(svg, { parent, width, value: state.value, now: moment(), values: slider ? slider.paper || slider.values : null, tab: state.tab, paper, pointer: state.pointer,
     text: spec.text, data: spec.data, icons: spec.icons, images, cache, ease, time: state.time, turn: state.turn && { ...state.turn, home }, suffix, ...over });
-  const signed = (v) => String(v).replace(/^-/, "−"), format = (v) => { const name = slider?.names?.[slider.values.indexOf(v)]; return name == null ? `${signed(v)}${slider?.unit || ""}` : name; };
+  const signed = (v) => String(v).replace(/^-/, "−"), format = (v) => { const name = slider?.names?.[slider.values.indexOf(v)]; return name == null ? `${signed(slider?.digits == null ? v : v.toFixed(slider.digits))}${slider?.unit || ""}` : name; };
+
+  // A sweep's clock runs on between the slider's steps; a drawing that moves follows it, and what it writes reads the step.
+  function moment() {
+    if (!state.clocked) return state.value;
+    const v = slider.values, place = Math.min(v.length - 1, (state.time / play.seconds) * v.length), i = Math.floor(place);
+    return v[i] + (v[Math.min(v.length - 1, i + 1)] - v[i]) * (place - i);
+  }
 
   let tallest = { key: null, h: 0 }, resting = null;
   function render() {
@@ -169,7 +176,9 @@ function mount(root, spec, draw, table, desk) {
 
   // Play runs k.time from 0 to its end; with "sweep" it walks the slider instead.
   let started = 0, frame = 0;
-  const playAt = (t) => { state.time = t; if (play.sweep && slider) { state.value = slider.values[Math.min(slider.values.length - 1, Math.floor((t / play.seconds) * slider.values.length))]; show(); } state.direct = true; };
+  const stepAt = (t) => Math.min(slider.values.length - 1, Math.floor((t / play.seconds) * slider.values.length));
+  // While the clock places the picture, a pause holds it between two steps; a hand or a set value puts it on a step again.
+  const playAt = (t) => { state.time = t; if (play.sweep && slider) { state.clocked = true; state.value = slider.values[stepAt(t)]; show(); } state.direct = true; };
   const tick = () => {
     let t = (performance.now() - started) / 1000;
     if (t >= play.seconds) {
@@ -180,9 +189,17 @@ function mount(root, spec, draw, table, desk) {
     redraw();
     frame = requestAnimationFrame(tick);
   };
-  const start = () => { if (state.playing) return; state.playing = true; if (state.time >= play.seconds || !state.touched) state.time = 0; state.touched = true; started = performance.now() - state.time * 1000; show(); frame = requestAnimationFrame(tick); };
+  const start = () => {
+    if (state.playing) return;
+    state.playing = true;
+    const left = play.sweep && slider ? slider.values.indexOf(state.value) : -1;
+    if (!state.touched) state.time = 0;
+    // A sweep goes on from where a hand left the slider, and from its end it starts over; the thousandth keeps rounding from falling a step back.
+    else if (left >= 0 && !state.clocked) state.time = left === slider.values.length - 1 ? 0 : (left / slider.values.length) * play.seconds + 0.001;
+    else if (state.time >= play.seconds) state.time = 0;
+    state.touched = true; started = performance.now() - state.time * 1000; show(); frame = requestAnimationFrame(tick); };
   // A hand on the slider ends the play, and what k.time draws goes to its rest.
-  const take = () => { if (!play || (play.loop && !play.sweep)) return; stop(); if (!play.sweep) state.time = rest; state.touched = true; };
+  const take = () => { if (!play || (play.loop && !play.sweep)) return; stop(); if (!play.sweep) state.time = rest; state.touched = true; state.clocked = false; };
   const stop = () => { state.playing = false; cancelAnimationFrame(frame); show(); };
 
   let bar = null;
@@ -353,13 +370,13 @@ function mount(root, spec, draw, table, desk) {
     }
     if (hasTable && state.view === "table" && !paper) layout(); else if (svg) render();
     // For check, and for a page that hosts the figure. A setting reached by `go` looks as if the page had opened on it.
-    return { set: (v) => { set({ value: v }); render(); }, go: (next) => { tallest = { key: null, h: 0 }; if (play && next.time != null) { stop(); state.touched = true; playAt(next.time); } if (next.view) { state.view = next.view; layout(); } set(next); render(); }, point: (p) => { state.pointer = p; render(); if (reading?.point(p)) { state.pointer = null; render(); } },
+    return { set: (v) => { state.clocked = false; set({ value: v }); render(); }, go: (next) => { tallest = { key: null, h: 0 }; if (next.value != null) state.clocked = false; if (play && next.time != null) { stop(); state.touched = true; playAt(next.time); } if (next.view) { state.view = next.view; layout(); } set(next); render(); }, point: (p) => { state.pointer = p; render(); if (reading?.point(p)) { state.pointer = null; render(); } },
       // Where check points to see each chart read.
       tries: () => reading?.tries() ?? [],
       // Moves the reading alone, as the pointer's own event does: nothing is redrawn.
       at: (p) => reading?.point(p),
       state: () => ({ value: state.value, tab: state.tab, time: state.time, turn: state.turn, playing: state.playing, renders }), // The sizes print sets side by side are one picture several times over.
-      pictures: () => state.kits[0]?.pictures ?? [], charts: () => state.kits.flatMap((k) => k.charts), faults: () => state.kits.flatMap((k) => k.faults),
+      pictures: () => state.kits[0]?.pictures ?? [], charts: () => state.kits.flatMap((k) => k.charts), faults: () => state.kits.flatMap((k) => [...k.faults, ...unevenFans(k.arrows)]),
       tex: (o, tab) => tableTex(tableGrid(tableSpec(tab)), { ...o, caption: texOf(o.caption || "") }), grid: (tab) => tableGrid(tableSpec(tab)) };
   });
 

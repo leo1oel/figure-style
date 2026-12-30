@@ -69,6 +69,7 @@ One command turns the folder into every output and checks it.
 | what happens in what order, what feeds what | boxes and arrows, still | `k.flow` | `clip-flow` |
 | how several ways to the same end differ | each way drawn alike, one above another or side by side, so only what differs changes | `k.rect`, `k.line`, `k.panels` | `prefetch` |
 | who does or decides what over one stretch of time, and who waits | a lane each on one time axis, the work and the waiting as stretches of it | `k.rect`, `k.text` | `prefetch` |
+| how something goes with real things, and why one way fails | the things themselves and what happens to them, each way alike, on one clock | `k.arm`, `k.belt`, `k.parcel`, `k.strip`, `k.code`, a slider over time | `robot-sort` |
 | exact values to look up or compare | a real table | `"table"` | `clip-models` |
 | what a model reads, says or does to a picture | the real text or picture, marked | `k.prose`, `k.image`, `k.cuts` | `tokens` |
 | how a whole divides, before and after, who sees whom, an angle | a bar, two joined columns, a grid, the angle | `k.split`, `k.line`, `k.rect` | `six-ways` |
@@ -112,6 +113,8 @@ No line under the figure asks the reader to point.
   Put the handle where the change happens, `k.grip`, with `"handle": true` on the slider: the bar under the drawing then leaves the page, and keys and screen readers still have it.
   One thing is dragged, one thing appears or flips, the text around or a short caption says where to pull and what comes of it, and the slider's `names` say its values in words.
   Print cannot drag, so choose what it shows with the slider's `"paper"`.
+- **Time** of a process is a slider over it with `"play": {"sweep": true}`: it runs once in view, a hand stops it, and play goes on from where the hand left it.
+  "Schematics" in [rules.md](rules.md) says when.
 - **Motion** follows the hand exactly while it holds something.
   A click, on a tab or a sort, glides to the new state in under 0.2 s; other movement is `play`, for a process that happens in time.
 
@@ -137,6 +140,8 @@ The words of a drawing can be selected and copied, a sentence over several lines
   Only a figure sent on its own, with no text around it, may say in `"credits"` where its numbers, photos or quotes come from, on a line under the caption.
 - Nothing in or under a figure says that it was redrawn or is not the original: no "redrawn from", no "not from the original".
 - `data` may be the path of a file, `"data": "runs.json"`, so numbers are never copied by hand.
+- `"use": ["../lib/shared.js"]` puts script files, by their paths from the figure's folder, before `figure.js`, so that the figures of a batch share their drawings.
+  A function declared in two of them is refused.
 - `width` is the widest the figure stands on the web, in pixels, 750 without it; `k.W` follows it.
   Choose it by what the figure holds: about 520 for one small chart or a short flow, 640 for two parts side by side.
   Print takes its width from the column.
@@ -147,7 +152,8 @@ The words of a drawing can be selected and copied, a sentence over several lines
 - `"images": {"cat": "cat.jpg"}`, `"icons": {"db": "Database"}`, `"alt"`.
   `"means": ["blue"]` allows a colour or side word that is the subject itself.
 - What the reader can do, each optional and combinable:
-  - `"slider": {"label", "values": […], "start", "marks": […], "unit", "scale": "log", "names": [a word for each value], "handle": true, "paper": [two or three values]}` sets `k.value`.
+  - `"slider": {"label", "values": […] or {"from": 0, "to": 10, "step": 0.1}, "start", "marks": […], "unit", "digits": 1, "scale": "log", "names": [a word for each value], "handle": true, "paper": [two or three values]}` sets `k.value`.
+    `digits` writes every value with that many decimals, so that the number beside the slider keeps its width.
     `handle` says the drawing has a `k.grip` of its own, so no second one shows under it, unless it also plays.
     In print those values stand side by side; `"paper": {"layout": "stack"}` puts them one under the other, for drawings much wider than tall; `"single"` draws once.
   - `"tabs": [{"id", "label"}]` sets `k.tab`.

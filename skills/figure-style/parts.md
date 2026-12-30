@@ -16,7 +16,9 @@ function draw(k) {
 
 ## What `k` knows
 
-- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, while the figure is being marked up, and on a chart that reads itself, unless the pointer is on a `k.hit` or figure.json has `"point"`).
+- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.now` (see below), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, while the figure is being marked up, and on a chart that reads itself, unless the pointer is on a `k.hit` or figure.json has `"point"`).
+- `k.now` is `k.value`, except while a `"sweep"` plays, when it runs on between the slider's steps.
+  Place what moves by `k.now`, and write numbers from `k.value`.
 - `k.t(key, {name: value})` a string.
 - `k.say(html)` the sentence under the figure; `<b>` sets a number in the mono.
   Put words that come from the data through `k.html(string)`, or a name such as `<s>` vanishes as a tag.
@@ -139,6 +141,25 @@ Later marks cover earlier ones.
 - `arrow(key, x1, y1, x2, y2, {stroke, dashed, bend, both, kind})`: arrows whose keys share a family, or in a scene their ids, are one kind and look the same; `kind: "…"` puts one of them with another kind.
   A dashed one needs 15 units for its dashes to show behind its head, 12 in print.
 - `whisker(key, x, a, b, {across, stroke})` an interval from `a` to `b` with tiny caps, `hatch(key, x, y, w, h)`, `dim(key, x1, y1, x2, y2, "12 cm")`, `callout(key, x, y, tx, ty, string, {w})`.
+
+## Things
+
+For schematics; `examples/robot-sort` uses most of them.
+Each is seen from the side, takes a data-key first, and takes `{scale}` (1 is a parcel 26 units wide).
+
+- `arm(key, x, y, [tx, ty], {scale, open})` a robot arm standing on `x, y` with its hand's tips at `tx, ty`; it works out its own joints, `open` is the room between its two fingers, and `make` says when the tips are out of reach (84 units from the shoulder, which stands 17 above `y`, to the wrist, 22 above the tips).
+- `gripper(key, x, y, {scale, open, from})` the hand alone, its tips at `x, y`, on a straight link from the height `from`.
+- `parcel(key, x, y, {scale, tone})`, `cup(key, x, y, {scale, fill})`, `tray(key, x, y, {scale})`, each standing on `x, y`.
+- `belt(key, x, y, w, {scale, moved})` a conveyor whose top is at `y`; `moved` is how far it has run.
+- `view(key, x, y, w, h, {word, tone})` the frame of a camera's picture; draw inside it what the camera sees.
+- `strip(key, x, y, w, [{id, from, to, fill, words, tone, dashed}], {span: [from, to], h, gap, now})` stretches along one scale of time, to scale, and returns its height.
+  `words` is a word or several from long to short: the first that fits inside the stretch is written, or none.
+  `now` draws a line over the strip up to that moment (leave 6 units free above it); print leaves it out.
+- `code(key, x, y, lines, {typed, run, leading})` lines in the mono with their leading spaces, `y` the first baseline; returns `{w, h}`.
+  `typed` from 0 to 1 is how much is written yet, the rest standing pale; `run` lights the line of that number, from 0.
+- `loop(key, [x1, y1], [x2, y2], {gap, stroke, kind})` there and back between any two points: a solid arrow and a dashed one beside it.
+- `trail(key, points, {tone, shape, r, opacity})` a mark at each of a row of places; `tone`, `shape` and `opacity` may be functions of the step.
+- `empty(x, y, w, h)` room that is blank because that is what the figure says, such as where something was taken from, so `make` does not ask you to fill it.
 
 ## Flow
 
