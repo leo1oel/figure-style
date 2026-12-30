@@ -257,7 +257,7 @@ def test_anywhere_on_a_chart_the_line_and_dots_are_on_the_pointer_and_no_word_li
         t = share * (len(ys) - 1) - i
         return 230 - 2 * (ys[i] + (ys[i + 1] - ys[i]) * t)
 
-    assert [y for _, y in seen["dots"]] == pytest.approx([height(ys) for ys in curves], abs=0.6)
+    assert sorted(y for _, y in seen["dots"]) == pytest.approx(sorted(height(ys) for ys in curves), abs=0.6)
     boxes = tab.evaluate("""() => [...document.querySelectorAll("svg.draw text")].filter((n) => n.textContent && n.getAttribute("visibility") !== "hidden").map((n) => { const b = n.getBBox(); return [n.textContent, b.x, b.y, b.x + b.width, b.y + b.height]; })""")
     pressed = [(a[0], b[0]) for i, a in enumerate(boxes) for b in boxes[i + 1 :] if a[1] < b[3] and b[1] < a[3] and a[2] + 2 < b[4] and b[2] + 2 < a[4]]
     assert not pressed, pressed
@@ -425,3 +425,41 @@ def test_check_refuses_a_curve_that_is_read_but_not_drawn(tmp_path):
     found = checked(tmp_path, """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 10], yd: [0, 1], xt: [0, 10], yt: [0, 1] });
       k.curve("mean", ax, [[0, 0.6], [10, 0.2]], { opacity: 0 }); return 270;""")
     assert any("it is not drawn" in p for p in found), found
+
+
+# The reading dots as the reader sees them, lowest first: where each is, how large, and its curve's colour.
+RINGS = """([x, y]) => {
+  const svg = document.querySelector("svg.draw"), r = svg.getBoundingClientRect();
+  svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + x, clientY: r.top + y, bubbles: true }));
+  return [...svg.querySelectorAll("circle:not(.halo)")].filter((n) => n.getAttribute("visibility") !== "hidden" && (n.matches(".cursor") || +n.getAttribute("cx") === x))
+    .map((n) => [n.matches(".cursor") ? "read" : "drawn", n.style.fill.match(/--(\\w+)/)[1], +(+n.getAttribute("r")).toFixed(2)]);
+}"""
+AXES = """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 600], yd: [0, 1], xt: [0, 600], yt: [0, 1] });"""
+
+
+@pytest.mark.parametrize("points, x, radius", [
+    ("""k.curve("a", ax, pts, { dots: true }); k.circle("big", 340, 130, 4);""", 340, 4.7),
+    ("""k.scatter("run", ax, [{ id: "a", points: pts }]); k.circle("big", 340, 130, 4);""", 340, 4.7),
+    ("""k.path("own", "M40 170L340 130L640 90"); k.circle("big", 340, 130, 4);""", 340, 4.7),
+    ("""k.curve("a", ax, pts, { dots: true }); k.circle("halo", 340, 130, 6, { fill: "paper", note: false }); k.circle("area", 340, 130, 30, { opacity: 0.2 });""", 340, 3.5),
+    ("""k.curve("a", ax, pts, { dots: true }); k.circle("big", 340, 130, 4);""", 200, 2.8),
+], ids=["a curve's point", "a point of a cloud", "a curve drawn by hand", "no larger point", "between points"])
+def test_a_reading_dot_is_larger_than_the_point_it_stands_on(drawn, points, x, radius):
+    """The owner: the dot pointed at grows a little, also where figure.js drew a larger point than a curve's own."""
+    tab = drawn(f"{AXES} const pts = [[0, 0.3], [300, 0.5], [600, 0.7]]; {points} return 270;")
+    seen = tab.evaluate(RINGS, [x, 125])
+    assert [r for kind, _, r in seen if kind == "read"] == [radius], seen
+
+
+@pytest.mark.parametrize("stops", ["", "stops: [0, 300, 600], "], ids=["with the grey line", "at stops"])
+def test_the_dot_of_a_measured_point_lies_over_that_of_a_curve_drawn_by_hand(drawn, stops):
+    """The owner: where a curve drawn by hand runs through a real point, the point stays on top."""
+    tab = drawn(AXES.replace("yt: [0, 1] }", f"yt: [0, 1], {stops}}}") + """ k.curve("a", ax, [[0, 0.3], [300, 0.5], [600, 0.7]], { dots: true, stroke: "c1" });
+      k.path("own", "M40 90L340 130L640 170", { stroke: "s4" }); return 270;""")
+    assert [(kind, tone) for kind, tone, _ in tab.evaluate(RINGS, [340, 120])] == [("read", "s4"), ("drawn", "c1"), ("read", "c1")]
+
+
+def test_a_point_nothing_reads_lies_over_the_dot_of_a_curve_drawn_by_hand(drawn):
+    """The owner: a real point that figure.js drew itself is not covered by the reading of another curve."""
+    tab = drawn(AXES + """ k.path("own", "M40 90L340 130L640 170", { stroke: "s4" }); k.circle("run", 340, 130, 4, { fill: "c1" }); return 270;""")
+    assert tab.evaluate(RINGS, [340, 120]) == [["read", "s4", 2.8], ["drawn", "c1", 4]]

@@ -81,6 +81,8 @@ Later marks cover earlier ones.
   Measured points are those with dots, or all of a curve of at most 12.
   Within 5 screen pixels of one's x the line stands on it, the dot grows and the measured number is read; from 10 pixels on the line is under the pointer, evenly in between, and two points nearer than 20 pixels share the way.
   Between measured points the dot is as small as the curve's own and the value has `≈` before it.
+  On a point drawn larger than a curve's own, such as with `k.circle`, the reading dot is larger than that point.
+  The dots on measured points lie over the others, and a drawn point lies over the dot of a curve that only passes by it.
   Arrow keys step a fortieth of the axis and stop on a measured point on the way.
   `fx` writes the x under the axis.
   A grey line marks the x being read, unless the x goes only from stop to stop: `stops: [x, …]` reads these x alone, picking out each curve's dot there, as happens by itself where `fx` turns every tick into a word.
