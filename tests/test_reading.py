@@ -305,15 +305,15 @@ def test_the_line_runs_on_without_a_jump_so_every_x_between_two_points_is_read(d
 
 
 def test_the_arrow_keys_stop_on_a_measured_point_and_step_off_it(drawn):
-    """The owner: the keys must not be caught by a point."""
-    tab = drawn(NEAR)
+    """The owner: the keys must not be caught by a point. On a chart 200 wide a key's step is no longer than a point's hold."""
+    tab = drawn(NEAR.replace("w: 600", "w: 200"))
     svg, line = tab.locator("svg.draw"), tab.locator("line.reading")
     seen = []
-    for _ in range(24):
+    for _ in range(36):
         svg.press("ArrowRight")
         seen.append(float(line.get_attribute("x1")))
     assert all(b > a for a, b in zip(seen, seen[1:]))
-    assert {340, 352} <= set(seen)
+    assert {140, 144} <= set(seen)
 
 
 def checked(tmp_path, js, meta=None):
