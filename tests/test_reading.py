@@ -1,8 +1,11 @@
-"""Intent: the owner asked that wherever curves share axes a grey line goes with the pointer and shows the value of each
-where it crosses them, with no delay behind the hand; that a click answers at once; and that where values are read,
-nothing lies on anything else."""
+"""Intent: the owner asked that where curves share axes and every x has a value, a grey line goes with the pointer and shows
+the value of each where it crosses them, with no delay behind the hand; that near a measured point the line settles on it,
+gently enough that every x beside it is still read, with a larger dot only once it is on the point; that where the x goes only from stop to stop there
+is no line and the dots of the nearest stop are picked out; that on a scatter only a real point is picked out, and nothing
+where there is none; that a click answers at once; and that where values are read, nothing lies on anything else."""
 
 import json
+import math
 
 import pytest
 from conftest import SKILL, box_of
@@ -27,6 +30,17 @@ MOVED = """([x, y]) => {
 }"""
 
 
+def snapped(x, points):
+    """The approved setting: held on a point within 5 pixels, free from 10, even in between; near neighbours halve the way."""
+    near = min(points, key=lambda p: abs(p - x))
+    d, side = abs(x - near), 1 if x > near else -1
+    beyond = [p for p in points if (p - near) * side > 0.01]
+    free = min([10] + [abs(p - near) / 2 for p in beyond])
+    if d <= free / 2:
+        return near
+    return x if d >= free else near + side * (d - free / 2) * 2
+
+
 @pytest.mark.parametrize("width", [343, 592, 798])
 def test_a_recorded_hand_is_followed_in_each_of_its_own_events(drawn, width):
     """The owner: lines shown on hover must reach the mouse at once, as if stuck to the hand."""
@@ -34,10 +48,11 @@ def test_a_recorded_hand_is_followed_in_each_of_its_own_events(drawn, width):
     tab = drawn(CROSSING, width)
     wide = tab.evaluate("document.querySelector('svg.draw').viewBox.baseVal.width") - 140
     for share in trace:
-        x = 40 + share * wide
-        seen = tab.evaluate(MOVED, [x, 120])
+        seen = tab.evaluate(MOVED, [40 + share * wide, 120])
+        x = snapped(40 + share * wide, [40, 40 + wide])
         assert seen["line"] == pytest.approx([x], abs=0.05), share
-        assert [d for dot in seen["dots"] for d in dot] == pytest.approx([x, 230 - share * 200, x, 30 + share * 200], abs=0.6), share
+        up = (x - 40) / wide
+        assert [d for dot in seen["dots"] for d in dot] == pytest.approx([x, 230 - up * 200, x, 30 + up * 200], abs=0.6), share
 
 
 @pytest.mark.parametrize("share, values", [(0.3, ["≈0.30", "≈0.70", "3"]), (0.995, ["1.00", "0.00", "10"])], ids=["between points", "within reach of a point"])
@@ -47,11 +62,81 @@ def test_a_value_between_measured_points_is_marked_as_near(drawn, share, values)
     assert sorted(tab.evaluate(MOVED, [40 + share * 610, 120])["values"]) == sorted(values)
 
 
-def test_a_category_axis_is_read_one_category_at_a_time(drawn):
-    tab = drawn("""const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 2], yd: [0, 1], xt: [0, 1, 2], yt: [0, 1], fx: (v) => ["low", "mid", "high"][v] });
-      k.curve("a", ax, [[0, 0.2], [1, 0.5], [2, 0.8]]); return 270;""")
-    seen = tab.evaluate(MOVED, [260, 120])
-    assert seen["line"] == [340] and "mid" in seen["values"]
+# Two side by side, each of two curves over three named places; the plots start at 40 and 440 and are 300 wide.
+STOPS = """for (const [id, x] of [["a", 40], ["b", 440]]) { const ax = k.axes(id, { x, y: 30, w: 300, h: 200, xd: [0, 2], yd: [0, 1], xt: [0, 1, 2], yt: [0, 1], fx: (v) => ["low", "mid", "high"][v] });
+  k.curve(id + ":up", ax, [[0, 0.2], [1, 0.5], [2, 0.8]], { dots: true }); k.curve(id + ":flat", ax, [[0, 0.1], [1, 0.1], [2, 0.1]], { dots: true, stroke: "c2" }); } return 270;"""
+
+
+def test_charts_of_categories_pick_out_the_nearest_ones_dots_with_no_line(drawn):
+    """The owner: where the line cannot stand between two points it says nothing more, so the points grow a little instead."""
+    tab = drawn(STOPS)
+    seen = tab.evaluate(MOVED, [150, 120])
+    assert seen["line"] == []
+    assert [d for dot in seen["dots"] for d in dot] == pytest.approx([190, 130, 190, 210, 590, 130, 590, 210])
+    assert seen["values"].count("0.5") == 2 and seen["values"].count("mid") == 2
+    # The arrow keys go from one category to the next.
+    tab.locator("svg.draw").press("ArrowRight")
+    assert float(tab.locator("circle.reading.cursor").first.get_attribute("cx")) == 340
+
+
+@seed(2026)
+@settings(max_examples=60, deadline=None, database=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(curves=st.lists(st.lists(st.integers(0, 100), min_size=5, max_size=5), min_size=1, max_size=4), stops=st.integers(2, 5), pointer=st.tuples(st.floats(40, 640), st.floats(30, 230)))
+def test_anywhere_on_a_chart_of_stops_the_dots_are_the_nearest_stops_and_no_line_shows(drawn, curves, stops, pointer):
+    """The owner: where the x can only stop at a few places there is no grey line, whatever the chart holds."""
+    curves = [ys[:stops] for ys in curves]
+    tab = drawn(f"""const ax = k.axes("c", {{ x: 40, y: 30, w: 600, h: 200, xd: [0, {stops - 1}], yd: [0, 100], xt: [0, {stops - 1}], yt: [0, 100], stops: {list(range(stops))} }});
+      {json.dumps(curves)}.forEach((ys, i) => k.curve("c:" + i, ax, ys.map((v, j) => [j, v]), {{ dots: true }})); return 270;""")
+    seen = tab.evaluate(MOVED, list(pointer))
+    step = 600 / (stops - 1)
+    nearest = min(range(stops), key=lambda j: abs(40 + j * step - pointer[0]))
+    assert seen["line"] == []
+    assert [d for dot in seen["dots"] for d in dot] == pytest.approx([d for ys in curves for d in (40 + nearest * step, 230 - 2 * ys[nearest])], abs=0.01)
+
+
+def cloud(points):
+    """A scatter of two kinds of run over x from 0 to 10 and y from 0 to 100, on a plot 600 by 200 whose corner is at 40, 230."""
+    return f"""k.legend("key", 0, 0, [{{ id: "a", text: "SFT", room: "00.00" }}, {{ id: "b", text: "RL", tone: "c1", room: "00.00" }}]);
+      const ax = k.axes("c", {{ x: 40, y: 30, w: 600, h: 200, xd: [0, 10], yd: [0, 100], xt: [0, 5, 10], yt: [0, 100] }});
+      k.scatter("run", ax, [{{ id: "a", points: {json.dumps(points[0])}, stroke: "s3" }}, {{ id: "b", points: {json.dumps(points[1])}, stroke: "c1" }}]); return 270;"""
+
+
+def test_a_scatter_reads_its_real_points_and_nothing_between_them(drawn):
+    """The owner: where no point of a kind is, no dot and no value of it show; no line and no average."""
+    tab = drawn(cloud([[[2, 40], [8, 20]], [[2, 60]]]))
+    seen = tab.evaluate(MOVED, [163, 152])
+    assert seen == {"line": [], "dots": [[160, 150]], "values": ["40", "2"]}
+    assert tab.evaluate(MOVED, [280, 150]) == {"line": [], "dots": [], "values": []}
+    # The arrow keys go from point to point, from the low x to the high.
+    svg, at = tab.locator("svg.draw"), lambda: tab.evaluate("""() => [...document.querySelectorAll("circle.reading.cursor")].filter((n) => n.getAttribute("visibility") !== "hidden").map((n) => [+n.getAttribute("cx"), +n.getAttribute("cy")])""")
+    seen = []
+    for _ in range(4):
+        svg.press("ArrowRight")
+        seen += at()
+    assert seen == [[160, 110], [160, 150], [520, 190], [520, 190]]
+
+
+runs = st.lists(st.tuples(st.integers(0, 100).map(lambda v: v / 10), st.integers(0, 100)).map(list), min_size=1, max_size=12)
+
+
+@seed(2026)
+@settings(max_examples=80, deadline=None, database=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(points=st.tuples(runs, runs), pointer=st.tuples(st.floats(40, 640), st.floats(30, 230)), near=st.integers(0, 23), by=st.tuples(st.floats(-10, 10), st.floats(-10, 10)), on_one=st.booleans())
+def test_anywhere_on_a_scatter_only_the_nearest_real_point_within_reach_is_shown(drawn, points, pointer, near, by, on_one):
+    """The owner: only a real point can be pointed at, with its own value, and where there is none nothing shows."""
+    every = [(40 + 60 * x, 230 - 2 * y, x, y) for kind in points for x, y in kind]
+    if on_one:
+        px, py, *_ = every[near % len(every)]
+        pointer = (min(640, max(40, px + by[0])), min(230, max(30, py + by[1])))
+    tab = drawn(cloud(points))
+    seen = tab.evaluate(MOVED, list(pointer))
+    away = [math.dist(pointer, p[:2]) for p in every]
+    assert seen["line"] == []
+    if min(away) > 8.01:
+        assert seen["dots"] == [] and seen["values"] == []
+    elif min(away) < 7.99:
+        nearest = [p for p, far in zip(every, away) if far < min(away) + 1e-6]
+        assert len(seen["dots"]) == 1 and any(seen["dots"][0] == pytest.approx(p[:2], abs=0.01) and sorted(seen["values"]) == sorted([f"{p[2]:g}", f"{p[3]:g}"]) for p in nearest), seen
 
 
 @pytest.mark.parametrize("key", ["pointer", "keys"])
@@ -163,6 +248,8 @@ def test_anywhere_on_a_chart_the_line_and_dots_are_on_the_pointer_and_no_word_li
     wide = tab.evaluate("document.querySelector('svg.draw').viewBox.baseVal.width") - 160
     x = 40 + share * wide
     seen = tab.evaluate(MOVED, [x, 120])
+    x = snapped(x, sorted({40 + wide * j / (len(ys) - 1) for ys in curves for j in range(len(ys))}))
+    share = (x - 40) / wide
     assert seen["line"] == pytest.approx([x], abs=0.05)
 
     def height(ys):
@@ -176,6 +263,59 @@ def test_anywhere_on_a_chart_the_line_and_dots_are_on_the_pointer_and_no_word_li
     assert not pressed, pressed
 
 
+# Points at x 40, 340, 352 and 640 on the screen: two of them nearer than twice the reach of a point.
+NEAR = """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 600], yd: [0, 1], xt: [0, 600], yt: [0, 1] });
+  k.curve("c:a", ax, [[0, 0.1], [300, 0.5], [312, 0.6], [600, 0.9]], { name: "a", dots: true }); return 270;"""
+
+
+@pytest.mark.parametrize("x, line, radius, about", [(335, 340, 3.5, False), (332.5, 335, 2.8, True), (325, 325, 2.8, True), (343, 340, 3.5, False), (346, 346, 2.8, True), (350, 352, 3.5, False), (359.5, 357, 2.8, True)],
+    ids=["held", "letting go", "free", "held beside a near neighbour", "between two near points", "held on the neighbour", "letting go of the neighbour"])
+def test_near_a_measured_point_the_line_settles_on_it_and_its_dot_grows(drawn, x, line, radius, about):
+    """The owner's setting: hold within 5 pixels, free from 10; a dot is large, and a value bare of ≈, only on a point."""
+    tab = drawn(NEAR)
+    seen = tab.evaluate(MOVED, [x, 120])
+    assert seen["line"] == pytest.approx([line], abs=0.05)
+    assert float(tab.locator("circle.reading.cursor").get_attribute("r")) == radius
+    assert any("≈" in v for v in seen["values"]) == about
+
+
+def test_the_hold_of_a_point_is_measured_on_the_screen(drawn):
+    """The owner's setting is in screen pixels, on a figure shown at twice its size too."""
+    tab = drawn(NEAR)
+    tab.evaluate("""() => { const s = document.querySelector("svg.draw"); s.style.transformOrigin = "0 0"; s.style.transform = "scale(2)"; }""")
+    # 4 units short of the point is 8 pixels: letting go, 6 pixels and so 3 units short of it.
+    assert tab.evaluate(MOVED, [672, 240])["line"] == pytest.approx([337], abs=0.05)
+
+
+@seed(2026)
+@settings(max_examples=30, deadline=None, database=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(points=st.lists(st.integers(0, 600), min_size=2, max_size=8, unique=True))
+def test_the_line_runs_on_without_a_jump_so_every_x_between_two_points_is_read(drawn, points):
+    """The owner: the hold must not be so strong that an x near a point cannot be read."""
+    points = sorted(points)
+    tab = drawn(f"""const ax = k.axes("c", {{ x: 40, y: 30, w: 600, h: 200, xd: [0, 600], yd: [0, 1], xt: [0, 600], yt: [0, 1] }});
+      k.curve("a", ax, {json.dumps([[p, 0.5] for p in points])}, {{ dots: true }}); return 270;""")
+    pointers = [40 + i / 4 for i in range(2401)]
+    lines = tab.evaluate("""(xs) => { const svg = document.querySelector("svg.draw"), r = svg.getBoundingClientRect();
+      return xs.map((x) => { svg.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + x, clientY: r.top + 120, bubbles: true })); return +svg.querySelector("line.reading").getAttribute("x1"); }); }""", pointers)
+    # A quarter unit of the hand moves the line forward by half a unit at most.
+    assert all(-0.05 <= b - a <= 0.55 for a, b in zip(lines, lines[1:]))
+    for p in points:
+        assert lines[4 * p] == pytest.approx(40 + p, abs=0.05)
+
+
+def test_the_arrow_keys_stop_on_a_measured_point_and_step_off_it(drawn):
+    """The owner: the keys must not be caught by a point."""
+    tab = drawn(NEAR)
+    svg, line = tab.locator("svg.draw"), tab.locator("line.reading")
+    seen = []
+    for _ in range(24):
+        svg.press("ArrowRight")
+        seen.append(float(line.get_attribute("x1")))
+    assert all(b > a for a, b in zip(seen, seen[1:]))
+    assert {340, 352} <= set(seen)
+
+
 def checked(tmp_path, js, meta=None):
     (tmp_path / "figure.json").write_text(json.dumps({"says": "s", "caption": "c"} | (meta or {})))
     (tmp_path / "figure.js").write_text("function draw(k) {" + js + "}")
@@ -185,7 +325,7 @@ def checked(tmp_path, js, meta=None):
 def test_check_names_curves_that_no_grey_line_reads(tmp_path):
     """The approved design: make fails where curves share a chart and no grey line reads them."""
     found = checked(tmp_path, """for (const [id, f] of [["a", (t) => t * t], ["b", (t) => 1 - t * t]]) k.path("own:" + id, "M" + Array.from({ length: 61 }, (_, i) => (60 + 500 * i / 60) + " " + (230 - 200 * f(i / 60))).join("L"), { stroke: "s5" }); return 280;""")
-    assert any("share a chart that no grey line reads" in p for p in found), found
+    assert any("share a chart that nothing reads" in p for p in found), found
 
 
 def test_check_refuses_pointing_that_only_changes_how_dark_things_are(tmp_path):
@@ -268,6 +408,20 @@ def test_a_chart_of_one_curve_can_be_left_unread(drawn):
 
 
 def test_check_refuses_to_leave_curves_that_share_a_chart_unread(tmp_path):
-    """Curves that share axes are compared, so they keep the grey line."""
+    """Curves with a value at every x are compared by the grey line, so they keep it."""
     found = checked(tmp_path, UNREAD + """k.curve("b", ax, [[0, 0.8], [1, 0.2]]); return 270;""")
     assert any("read: false is for a chart of one curve" in p for p in found), found
+
+
+def test_check_lets_a_chart_of_categories_or_of_points_stay_still(tmp_path):
+    """The owner: not every chart of several needs the reading."""
+    found = checked(tmp_path, """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 1], yd: [0, 1], xt: [0, 1], yt: [0, 1], stops: [0, 1], read: false });
+      k.curve("a", ax, [[0, 0.2], [1, 0.8]]); k.curve("b", ax, [[0, 0.8], [1, 0.2]]); return 270;""")
+    assert not [p for p in found if "read: false" in p], found
+
+
+def test_check_refuses_a_curve_that_is_read_but_not_drawn(tmp_path):
+    """The owner asked where a dot that is on no point came from: an average, stroked unseen for the line to read."""
+    found = checked(tmp_path, """const ax = k.axes("c", { x: 40, y: 30, w: 600, h: 200, xd: [0, 10], yd: [0, 1], xt: [0, 10], yt: [0, 1] });
+      k.curve("mean", ax, [[0, 0.6], [10, 0.2]], { opacity: 0 }); return 270;""")
+    assert any("it is not drawn" in p for p in found), found

@@ -20,7 +20,7 @@ const forms = {
     const line = k.line("rate:now", x, y + 8, x, y + 66, { line: "measure", stroke: "s3", note: false });
     line.classList.add("cursor");
     // The crossing as a chart's grey line draws it: the curve's colour, with a rim of page colour.
-    const rim = k.circle("rate:now:rim", x, y, 5.5, { fill: "paper", note: false }), dot = k.circle("rate:now:dot", x, y, 3.5, { fill: "s4", note: false });
+    const rim = k.circle("rate:now:rim", x, y, 4.8, { fill: "paper", note: false }), dot = k.circle("rate:now:dot", x, y, 2.8, { fill: "s4", note: false });
     const value = k.text("rate:now:value", x + W, y + 14, "", { anchor: "end", class: "bold", tone: "key", note: false });
     k.follow((pointer) => {
       const p = over(pointer, x, y, W, 84);
