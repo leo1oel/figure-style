@@ -20,6 +20,10 @@ A figure is there to make one thing clear, never to look like somebody else's.
 
 - A blog, a paper or notes get a figure where something needs one to be explained.
   Where the source's own figure explains it better, use that figure as it is.
+- Look for those places, and not only among the numbers: what a reader has to picture to follow asks for a drawing as much as a series of values does.
+  The search is no quota: where one sentence already says it, there is no figure.
+- A diagram draws the things and what happens to them, such as the batches, the blocks of memory or the stretch where one waits.
+  Boxes and arrows are for a sentence that is only about which named step follows or feeds which.
 - A figure with no insight, which only shows that some method works, goes in neither as it is nor redrawn.
 - Take the form a reader gets fastest, and use the common one where it does the job.
 - Amounts to compare are bars that start at zero, sorted, each with its whisker where the interval is known.

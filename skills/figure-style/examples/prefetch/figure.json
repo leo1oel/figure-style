@@ -1,0 +1,16 @@
+{
+  "says": "Loading ahead, the GPU waits only for the first batch",
+  "caption": "Schematic: each batch takes 2 units of time to load and 3 to train on. If loading took longer than training, the GPU would still wait between batches.",
+  "alt": "Two timelines of a CPU and a GPU over three batches: one after the other the GPU waits before every batch, loading ahead only before the first",
+  "marks": {
+    "way": "one of the two ways",
+    "load": "the CPU loading a batch",
+    "train": "the GPU training on a batch",
+    "wait": "the GPU with nothing to do",
+    "end": "when the third batch is done",
+    "time": "time, running forward"
+  },
+  "width": 500,
+  "text": {"turns": "One after the other", "ahead": "Load ahead", "cpu": "CPU loads", "gpu": "GPU trains", "wait": "idle", "done": "done at {t}", "time": "time", "batch": "batch {n}"},
+  "data": {"load": 2, "train": 3, "batches": 3}
+}

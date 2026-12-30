@@ -80,7 +80,9 @@ Later marks cover earlier ones.
   Under the pointer the chart reads each curve: `say(v)` writes a value where `fy` is too coarse for one, such as `"2.4%"` on an axis of whole tens.
   Measured points are those with dots, all of a curve of at most 12, and any mark you draw with `measured: [x, y]`.
   Within 5 screen pixels of one's x the line stands on it, the dot grows and the measured number is read; from 10 pixels on the line is under the pointer, evenly in between, and two points nearer than 20 pixels share the way.
-  Between measured points the dot is as small as the curve's own and the value has `≈` before it.
+  Between measured points the dot is as small as the curve's own.
+  The value there has `≈` before it on a curve with measured points of its own (with dots, or of at most 12).
+  A curve computed from a formula, with more points than that and no dots, reads there without `≈`, even with points marked `measured` on it.
   On a point drawn larger than a curve's own, such as with `k.circle`, the reading dot is larger than that point.
   The dots on measured points lie over the others, and a drawn point lies over the dot of a curve that only passes by it.
   Arrow keys step a fortieth of the axis and stop on a measured point on the way.
