@@ -354,8 +354,8 @@ function mount(root, spec, draw, table, desk) {
     if (hasTable && state.view === "table" && !paper) layout(); else if (svg) render();
     // For check, and for a page that hosts the figure. A setting reached by `go` looks as if the page had opened on it.
     return { set: (v) => { set({ value: v }); render(); }, go: (next) => { tallest = { key: null, h: 0 }; if (play && next.time != null) { stop(); state.touched = true; playAt(next.time); } if (next.view) { state.view = next.view; layout(); } set(next); render(); }, point: (p) => { state.pointer = p; render(); if (reading?.point(p)) { state.pointer = null; render(); } },
-      // Each chart that can be read, and a place `part` of the way along one, for check to point at.
-      reads: () => reading?.charts() ?? [],
+      // Where check points to see each chart read.
+      tries: () => reading?.tries() ?? [],
       // Moves the reading alone, as the pointer's own event does: nothing is redrawn.
       at: (p) => reading?.point(p),
       state: () => ({ value: state.value, tab: state.tab, time: state.time, turn: state.turn, playing: state.playing, renders }), // The sizes print sets side by side are one picture several times over.

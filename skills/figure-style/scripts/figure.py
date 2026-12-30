@@ -180,14 +180,6 @@ SHOWN = """() => {
   return [JSON.stringify([live?.textContent ?? "", what]), JSON.stringify(all.map((n) => [n.tagName, n.getAttribute("style"), n.getAttribute("class"), n.getAttribute("opacity"), n.getAttribute("r")]))];
 }"""
 
-# Where along a chart the grey line is tried.
-ALONG = (0, 0.25, 0.5, 0.75, 1)
-
-
-def along(charts: list[dict]) -> list[dict]:
-    return [{"x": x0 + (x1 - x0) * part, "y": (y0 + y1) / 2, "hit": None, "key": None} for x0, y0, x1, y1 in (c["box"] for c in charts) for part in ALONG]
-
-
 def check(meta: dict, column: str) -> list[str]:
     style = json.loads((SKILL / "style.json").read_text())
     paper, web = on_paper(meta), on_web(meta)
@@ -226,7 +218,7 @@ def check(meta: dict, column: str) -> list[str]:
             return False
 
     def hovered(tab, where, points, turned=False):
-        points = points + along(tab.evaluate("() => window.fig.reads()"))
+        points = points + [{**p, "hit": None, "key": None} for p in tab.evaluate("() => window.fig.tries()")]
         tab.evaluate("() => window.fig.point(null)")
         words, shade = tab.evaluate(SHOWN)
         for point in points:
@@ -302,14 +294,14 @@ def check(meta: dict, column: str) -> list[str]:
     return folded([f"[{where}] {message}" for message, where in found.items()])
 
 
-SWEEP = """([settings, clash, along]) => {
+SWEEP = """([settings, clash]) => {
   const read = eval(clash);
   return settings.map((s) => {
     try {
       window.fig.go(s);
       const found = read();
-      // With the grey line in each of its places, its number and its values stand clear too.
-      for (const { box: [x0, y0, x1, y1] } of window.fig.reads()) for (const part of along) { window.fig.at({ x: x0 + (x1 - x0) * part, y: (y0 + y1) / 2 }); found.push(...read()); }
+      // With a chart read at each of its places, the x and the values stand clear too.
+      for (const p of window.fig.tries()) { window.fig.at(p); found.push(...read()); }
       window.fig.at(null);
       return found;
     } catch { return []; }
@@ -337,7 +329,7 @@ def swept(b, source: str, meta: dict, note) -> None:
             if stage in seen:
                 continue
             seen.add(stage)
-            for setting, found in zip(settings, tab.evaluate(SWEEP, [settings, CLASH, ALONG]), strict=True):
+            for setting, found in zip(settings, tab.evaluate(SWEEP, [settings, CLASH]), strict=True):
                 at = ", ".join(f"{k} {v:g}" if isinstance(v, float) else f"{k} {v}" for k, v in setting.items())
                 note(rules.pressed(found, turned=False), f"{width} wide{f', {at}' if at else ''}")
 

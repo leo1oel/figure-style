@@ -16,7 +16,7 @@ function draw(k) {
 
 ## What `k` knows
 
-- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, while the figure is being marked up, and on a chart the grey line reads, unless the pointer is on a `k.hit` or figure.json has `"point"`).
+- `k.W`, `k.paper`, `k.data`, `k.value` (slider), `k.values`, `k.tab`, `k.time` (seconds of play), `k.pointer` (`{x, y, hit, key}`, or null when nothing is pointed at, in print, while the figure is being marked up, and on a chart that reads itself, unless the pointer is on a `k.hit` or figure.json has `"point"`).
 - `k.t(key, {name: value})` a string.
 - `k.say(html)` the sentence under the figure; `<b>` sets a number in the mono.
   Put words that come from the data through `k.html(string)`, or a name such as `<s>` vanishes as a tag.
@@ -25,7 +25,7 @@ function draw(k) {
 - `k.ease(name, target)` glides to the target in 0.18 s after a click on a tab or the table's head, so give it what a tab moves.
   While the reader drags, and while the figure plays, it returns the target at once.
 - `k.measure(string, class)` a width; `k.lines(string, w, class)` the lines it breaks into, `k.pieces(string)` what a line may break between, `k.leading(class)` from one line to the next.
-- `k.follow(fn)` for a reading you draw yourself, such as a line and its value: make the marks once, then let `fn(pointer)` move, fill and hide them (`visibility`); it runs at once and again inside each pointer event, as the grey line does, so nothing trails the hand. `pointer` is `k.pointer`.
+- `k.follow(fn)` for a reading you draw yourself, such as a line and its value: make the marks once, then let `fn(pointer)` move, fill and hide them (`visibility`); it runs at once and again inside each pointer event, as a chart's reading does, so nothing trails the hand. `pointer` is `k.pointer`.
 - `k.hit(id, x, y, w, h)` an invisible target for `k.pointer.hit`, drawn after what it lies over.
 - `k.grip(id, x, y, (px, py) => value, cursor)` a knob in the drawing that sets the slider, taken hold of within 15 of its middle; on a phone it takes the finger and the rest of the figure still scrolls.
   On a page being marked up it still drags, and a stroke from anywhere else is a mark.
@@ -77,16 +77,28 @@ Later marks cover earlier ones.
   }
   ```
 
-  The grey line reads each curve of the chart: `say(v)` writes a value where `fy` is too coarse for one, such as `"2.4%"` on an axis of whole tens.
-  Between measured points, those with dots or a curve of at most 12, the value has `≈` before it; within 5 units of one it is the measured number.
+  Under the pointer the chart reads each curve: `say(v)` writes a value where `fy` is too coarse for one, such as `"2.4%"` on an axis of whole tens.
+  Measured points are those with dots, or all of a curve of at most 12.
+  Within 5 screen pixels of one's x the line stands on it, the dot grows and the measured number is read; from 10 pixels on the line is under the pointer, evenly in between, and two points nearer than 20 pixels share the way.
+  Between measured points the dot is as small as the curve's own and the value has `≈` before it.
+  Arrow keys step a fortieth of the axis and stop on a measured point on the way.
   `fx` writes the x under the axis.
-  `stops: [x, …]` makes the line step between these x, as it does by itself where `fx` turns every tick into a word.
+  A grey line marks the x being read, unless the x goes only from stop to stop: `stops: [x, …]` reads these x alone, picking out each curve's dot there, as happens by itself where `fx` turns every tick into a word.
   Charts with the same `xl`, `xd` and `xlog` are read together.
-  `read: false` leaves a chart of one curve without the grey line, for one that already says all there is to read; `make` refuses it on a chart of several.
+  `read: false` leaves a chart still, for one that already says all there is to read; `make` refuses it where several curves share a chart with a value at every x.
   A `$formula$` from `fx`, `fy` or `say` is set as math in the reading too.
 - `curve(key, ax, [[x, y], …], {name, stroke, dots, ci: [[lo, hi], …], band: true})`; `null` among the points is a gap.
   `ci` has a pair for each point and puts a whisker on it; `band: true` draws it as a pale band, for one curve with too many points for whiskers.
   `line: "ref"` makes it a level to compare with.
+- `scatter(key, ax, [{id, points: [[x, y], …], stroke, name}], {r, opacity})` separate points, such as one run each; on a chart of `k.axes`.
+  The pointer within 8 units of a point picks it out, with its x under the axis and its y beside the name of its `id` or word (give that `k.legend` item `room`); anywhere else nothing shows, and the arrow keys go from point to point.
+  A chart with a scatter reads its points only, so it has no grey line.
+
+  ```js
+  k.legend("key", 0, 0, [{ id: "sft", text: "SFT", tone: "s3", room: "00%" }, { id: "rl", text: "RL", tone: "c1", room: "00%" }]);
+  const ax = k.axes("plot", { x: 38, y: 54, w: k.W - 46, h: 220, xd: [0, 10], yd: [0, 70], xt: [0, 5, 10], yt: [0, 35, 70], say: (v) => `${Math.round(v)}%` });
+  k.scatter("run", ax, [{ id: "sft", points: k.data.sft, stroke: "s3" }, { id: "rl", points: k.data.rl, stroke: "c1" }], { opacity: 0.6 });
+  ```
 - `series(key, ax, [{id, points: [[x, y], …], ci: [[lo, hi], …], stroke, name}], {dots})` several curves of one chart, whiskers side by side at each step in the order given.
   The one in `c1` is drawn over the others.
   Returns how far each stands from its step, `{id: units}`, for a label over a point.

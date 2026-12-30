@@ -72,6 +72,8 @@ function addParts(k) {
   const curve = (key, ax, points, o, set) => {
     const { ci, band, dots, ...mark } = o, bare = ci ? points.findIndex((p, i) => p && !ci[i]) : -1, tone = o.stroke || "ink", line = o.line || "main", shift = set?.shift || 0, r = set?.r ?? (k.paper ? 2 : 2.8), of = o.name ?? key;
     if (bare >= 0) throw new Error(`curve ${key}: ci has nothing for the point at ${points[bare][0]}; give [lo, hi] for every point, or null for the point too`);
+    // A dot read on a line that is not there shows a value nobody measured. At stops, dots alone are read where they are.
+    if (line !== "ref" && (o.opacity === 0 || o.stroke === "none") && !(dots && ax.chart?.stops)) k.faults.push(`curve ${key}: it is not drawn, so what is read on it, such as an average, is no point of the data; draw the curve, or give the points to k.scatter`);
     if (line !== "ref") {
       const lines = segments(ax, points, shift), side = (n) => (ci && band ? segments(ax, points.map((p, i) => p && [p[0], ci[i][n]]), 0) : lines);
       const me = { key, tone, line, dashed: !!o.dashed, lines, band: !!(ci && band), edges: side(0).map((s, i) => [s, side(1)[i]]) };
@@ -118,6 +120,15 @@ function addParts(k) {
     });
     if (path && o.note !== false) path.fgs = { kind: "curve", series: of, xl: ax.xl, yl: ax.yl, pts };
     return path;
+  };
+  // Separate points, each a result of its own: [{id, points: [[x, y], …], stroke, name}]. Only a point is read, never the space between.
+  k.scatter = (key, ax, list, o = {}) => {
+    const r = o.r ?? (k.paper ? 1.5 : 2.2);
+    for (const { id, points, stroke = "ink", name } of list) {
+      const of = plainOf(name ?? id);
+      points.forEach(([x, y], i) => k.mark(`${key}:${id}:${i}`, "disc", ax.px(x), ax.py(y), r, { tone: stroke, opacity: o.opacity, data: { kind: "point", series: of, x, value: y, xl: ax.xl } }));
+      ax.chart.series.push({ key: `${key}:${id}${k.suffix}`, id: String(id), name: of, paint: paint(stroke, "-line"), cloud: points });
+    }
   };
   // o.name is what a note calls the series. o.ci [[lo, hi], …] draws a whisker at every point, or a band with band: true. o.dots marks each point. A null among the points breaks the line.
   k.curve = (key, ax, points, o = {}) => curve(key, ax, points, o);
