@@ -34,6 +34,7 @@
     const hidden = s.visibility === "hidden", fill = hidden ? [] : colours(s.fill, s.fillOpacity), stroke = hidden ? [] : colours(s.stroke, s.strokeOpacity), tag = n.tagName.toLowerCase();
     const r = {
       tag, key: n.closest("[data-key]")?.getAttribute("data-key") ?? null, owner: n.hasAttribute("data-key"), hit: n.classList.contains("hit"), hushed: n.hasAttribute("data-hushed"), hitId, clip: !!n.closest("clipPath"),
+      dashed: s.strokeDasharray !== "none", names: n.getAttribute("data-names"), series: n.fgs?.series ?? null,
       text: tag === "text" || tag === "tspan" ? n.textContent : "", fill: fill[0] ?? null, fills: fill, stroke: stroke[0] ?? null,
       strokeWidth: parseFloat(s.strokeWidth) * (s.vectorEffect === "non-scaling-stroke" ? 1 : sx), fontSize: parseFloat(s.fontSize) * sx, stretched: Math.abs(sx - sy) > 0.01 * sx,
       corner: tag === "rect" ? parseFloat(s.rx) || 0 : 0, font: s.fontFamily.split(",")[0].replace(/["']/g, "").trim(), box: [b.left - frame.left, b.top - frame.top, b.right - frame.left, b.bottom - frame.top], canvas: [frame.width, frame.height],

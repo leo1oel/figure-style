@@ -117,6 +117,7 @@ Later marks cover earlier ones.
   Returns the height to leave before the chart.
   An item whose `id` or word is that of a series shows that series' value there while the chart is read, so give it `room`.
 - `ends(key, x, [{id, y, text, tone, value}], {class, gap, anchor, under})` names curves at their ends, pushed apart.
+  It names any other line or dot too: one whose key has the name's `id` or word as a part, such as `way:slow` and `slow`, counts as named where its colour alone is not enough.
   `value` is written in bold after the name (before it with `anchor: "end"`), or on a line of its own with `under: true`, which needs a `gap` of about 34.
   A name whose `id` or word is that of a series shows that series' value in the same place while the chart is read, so keep that room free.
   A curve with no name beside it has its value set above the chart.

@@ -66,6 +66,10 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
   Few figures need a third.
 - `s1` … `s5`, pale grey to dark: how much, and everything that is only there to compare with or to stand on, such as other people's models.
 - Red and green never tell two things apart alone: a name, a place or a shape says it too.
+- Words in yellow never stand in one drawing with words in red or green: to a red-green blind reader they look alike.
+  Keep one of them in ink, `tone: "key"`, beside a dot or a line of its colour.
+- On a ground deeper than about `#ebebeb`, lines and dots get so dark that red and green, and deeper still other pairs, look alike.
+  Name each at its end with `k.ends`, or make one of them dashed where "not there, or not yet" is what it means.
 - The same thing has the same colour in every figure of a post.
 - A figure or table redrawn from somebody else's keeps its numbers and takes nothing of its look: the colours are these.
   Neither the figure nor its caption says that it was redrawn or is not the original.
@@ -156,5 +160,5 @@ A schematic draws the things themselves and what happens to them, such as an arm
 - All words are English: the sentence, the caption, the labels, and what pointing brings up.
 - Cover each label with a finger: where the figure still says its sentence, the label goes.
 
-`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, straight arrows a few degrees off level or upright, arrows from one place that nearly mirror each other but do not, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, curves sharing a chart that nothing reads under the pointer, a curve that is read but not drawn, pointing that only changes how dark things are, line widths, type sizes, palette, contrast, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
+`make` holds the rest: width against height, of the whole and of each chart, blank places, lines of text too close, too many icons, words saying a figure was redrawn, intervals and curves that lie on each other, arrows of one kind that look different, straight arrows a few degrees off level or upright, arrows from one place that nearly mirror each other but do not, dashes too few to show, blocks that meet with round corners, charts side by side that differ in size, curves sharing a chart that nothing reads under the pointer, a curve that is read but not drawn, pointing that only changes how dark things are, line widths, type sizes, palette, contrast, colours a red-green blind reader takes for one, words pressed on by other words, shapes, lines or the figure's edge at any width or slider step, wording, print size and fonts, motion that never settles, and scenes with no right order.
 Its lines say what to change.

@@ -203,6 +203,8 @@ function addParts(k) {
     }
     for (const r of rows) {
       const name = k.text(`${key}:${r.id}`, x, r.at + 4, r.text, { tone: r.tone, class: o.class, anchor: o.anchor, hit: r.hit });
+      // check reads which lines are named at their ends, by id or by word, as the reading under the pointer matches them.
+      name.setAttribute("data-names", JSON.stringify([String(r.id), plainOf(r.text)]));
       // `under` sets the value on a line of its own, where the page has no room for it beside the name.
       const vx = o.under ? x : o.anchor === "end" ? x - k.measure(r.text, o.class) - 7 : x + k.measure(r.text, o.class) + 7, vy = r.at + (o.under ? 4 + k.leading("say") - 3 : 4), anchor = o.anchor === "end" && !o.under ? "end" : "start";
       const value = r.value != null ? k.text(`${key}:${r.id}:value`, vx, vy, r.value, { anchor, class: "bold", tone: "key", note: false }) : null;

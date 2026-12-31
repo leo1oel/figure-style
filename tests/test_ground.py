@@ -99,6 +99,16 @@ def test_red_green_blind_readers_tell_the_lines_apart_on_every_light_grey_ground
     assert not near, (len(near), dict(list(near.items())[:4]))
 
 
+def test_words_in_the_grounds_colour_can_be_read_on_the_fourth_grey_of_every_light_grey_ground():
+    """The kit writes them there, such as the name of a stretch of a strip."""
+    faint = {}
+    for v in range(0xc0, 0x100):
+        seen = shown(re.search(r"\{([^}]*)\}", colour.grounded(STYLE, f"#{v:02x}{v:02x}{v:02x}"))[1], {})
+        if (ratio := contrast(seen["paper"], seen["s4"])) < WORDS:
+            faint[seen["paper"]] = round(ratio, 2)
+    assert not faint
+
+
 def test_without_a_ground_nothing_is_added_and_with_one_the_white_margin_goes():
     assert "data-dark]{" not in stylesheet() and "box-shadow:none;color-scheme" not in stylesheet()
     assert "box-shadow:none;color-scheme:dark;--paper:#0f1424;" in stylesheet("#0f1424")

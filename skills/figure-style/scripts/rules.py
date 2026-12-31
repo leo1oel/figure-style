@@ -1,7 +1,10 @@
 """What check holds a figure to. Works on records read off the rendered page, so it sees what a reader sees."""
 
 import itertools
+import json
 import re
+
+from colour import alike
 
 STROKES = (1.25, 0.9, 0.75, 0.6)
 WEB_SIZES = (11, 12.5, 14, 16, 24)
@@ -260,4 +263,33 @@ def drawn(records: list[dict], meta: dict, *, paper: bool, style: dict, palette:
                 out.append(f"{name}: font {r['font']} is not one of {', '.join(fonts)}")
             if tag == "text":
                 sized.append((name, r["box"], r["fontSize"]))
-    return out + crowded(sized) + joined(blocks)
+    return out + crowded(sized) + joined(blocks) + lookalikes(records, palette)
+
+
+def lookalikes(records: list[dict], palette: dict) -> list[str]:
+    """Category colours that a red-green blind reader takes for one another on this ground, where only the colour tells.
+    Lightness alone cannot keep all five apart for words, nor for lines on a deep ground, so a dash or a name has to."""
+    out, words, lines = [], {}, {}
+    hexed = lambda css: "#" + "".join(f"{int(v):02x}" for v in re.findall(r"\d+", css)[:3])
+    named = {name for r in records if r.get("names") for name in json.loads(r["names"])}
+    for r in records:
+        if r["hit"] or r["clip"] or r.get("hushed") or not r["key"]:
+            continue
+        for n in range(1, 6):
+            if r["tag"] in ("text", "tspan") and r["text"] and r["fill"] == palette.get(f"c{n}-text"):
+                words.setdefault(n, r["key"])
+            # A line or a dot; an arrow's head goes with the line behind it.
+            paint = r["fill"] if r["tag"] == "circle" else r["stroke"] if r["tag"] in ("path", "line", "polyline") and not r["fill"] else None
+            if paint and paint == palette.get(f"c{n}-line") and not r["key"].split("@")[0].endswith(":head"):
+                told = named & {r.get("series"), *r["key"].split("@")[0].split(":")[1:]}
+                # One dashed and the other solid already tells them apart, so each look is held on its own.
+                if not told:
+                    lines.setdefault((r["dashed"], n), r["key"])
+    for (a, one), (b, two) in itertools.combinations(sorted(words.items()), 2):
+        # Red and green words are left to the rule that a name, a place or a shape says it too: they are words.
+        if (a, b) != (2, 3) and alike(hexed(palette[f"c{a}-text"]), hexed(palette[f"c{b}-text"])):
+            out.append(f"{one} and {two}: words in c{a} and c{b} look alike to a red-green blind reader; keep one of them in ink (tone \"key\") and let a dot or a line beside it carry the colour")
+    for ((dash, a), one), ((other, b), two) in itertools.combinations(sorted(lines.items()), 2):
+        if dash == other and a != b and alike(hexed(palette[f"c{a}-line"]), hexed(palette[f"c{b}-line"])):
+            out.append(f"{one} and {two}: c{a} and c{b} lines look alike to a red-green blind reader on this ground; name each at its end with k.ends, its id being the last part of the line's key, or make one of them dashed where dashes fit its meaning")
+    return out
