@@ -36,6 +36,25 @@ def contrast(a, b) -> float:
     return x / y
 
 
+# Machado, Oliveira and Fernandes 2009, severity 1, on linear RGB: no red cones, no green cones.
+BLIND = (((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+         ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881)))
+# Distance in OKLab, times 100, below which two thin lines or small words are taken for each other.
+APART = 10
+
+
+def alike(a: str, b: str) -> bool:
+    """Whether a reader, ordinary or red-green blind, takes these two hex colours for one."""
+    def seen(hexed_: str, sight) -> tuple:
+        lightness, chroma, hue = lch_of(hexed_)
+        rgb = linear((lightness, chroma, hue))
+        if sight:
+            lightness, chroma, hue = lch_of_linear([min(1, max(0, sum(w * v for w, v in zip(row, rgb)))) for row in sight])
+        return lightness, chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
+
+    return any(100 * math.dist(seen(a, sight), seen(b, sight)) < APART for sight in (None, *BLIND))
+
+
 def warm(hue: float) -> bool:
     return 60 < hue < 110
 
@@ -70,6 +89,11 @@ def mixed(a, b, part: float) -> list[float]:
 
 def lch_of(hexed_: str) -> list[float]:
     r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (int(hexed_[i : i + 2], 16) / 255 for i in (1, 3, 5)))
+    return lch_of_linear((r, g, b))
+
+
+def lch_of_linear(rgb) -> list[float]:
+    r, g, b = rgb
     l, m, s = (math.copysign(abs(v) ** (1 / 3), v) for v in (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
                0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b))
     a, b_ = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
@@ -148,7 +172,11 @@ def _block(style: dict, ground: str, ink: str | None, muted: str | None, dark: b
     colours = categories(style, under, dark)
     on_accent = contrast(under, colours["accent"]) >= contrast(style["ground"]["paper"] if not dark else own_ink, colours["accent"])
     colours["shade"] = style["dark"]["shade"] if dark else style["ground"]["shade"]
-    mix = lambda name: f"color-mix(in oklab,var(--ink) {MIXES[dark][name]}%,var(--paper))"
+    parts = dict(MIXES[dark])
+    # Words in the ground's colour lie on s4, so on a light ground that is itself deep it takes more ink.
+    while fixed and not dark and parts["s4"] < parts["s5"] and contrast(mixed(own_ink, under, parts["s4"] / 100), under) < 4.52:
+        parts["s4"] += 1
+    mix = lambda name: f"color-mix(in oklab,var(--ink) {parts[name]}%,var(--paper))"
     greys = {name: mix(name) for name in MIXES[dark] if name != "muted"}
     if muted is None:
         # Words, so it is held to what words need on a ground that is known.
