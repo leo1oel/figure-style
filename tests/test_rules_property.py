@@ -42,7 +42,8 @@ def rendered():
 
 
 def allowed(paper):
-    widths = [max(s, rules.PAPER_MIN_STROKE) if paper else s for s in rules.STROKES]
+    scaled = [s * STYLE["line_multiplier"] for s in rules.STROKES]
+    widths = [max(s, rules.PAPER_MIN_STROKE) if paper else s for s in scaled]
     return widths, rules.PAPER_SIZES if paper else rules.WEB_SIZES
 
 

@@ -74,8 +74,9 @@
       ground = over(e.r.fills.length > 1 ? e.r.fills.map(rgba).reduce((s, c) => s.map((v, q) => v + c[q] / e.r.fills.length), [0, 0, 0]) : rgba(e.r.fill), a, ground);
       if (a > 0.9) photo = false;
     });
-    if (!photo) {
-      const c = over(rgba(t.r.fill || "transparent"), faded(t.n), ground), [p, q] = [lum(c), lum(ground)].sort((u, v) => v - u), ratio = (p + 0.05) / (q + 0.05);
+    // Words that are hidden have no fill, and would be read as black ones.
+    if (!photo && t.r.fill) {
+      const c = over(rgba(t.r.fill), faded(t.n), ground), [p, q] = [lum(c), lum(ground)].sort((u, v) => v - u), ratio = (p + 0.05) / (q + 0.05);
       out.contrast.push([who, +ratio.toFixed(2), t.r.fontSize]);
     }
   });

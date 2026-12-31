@@ -4,6 +4,26 @@ const PAGE_WORDS = { play: "Play", pause: "Pause", reset: "Turn back", table: "T
 const GLIDE = 180;
 const PLAY_ICON = "M4 2.5L12.5 8L4 13.5Z", PAUSE_ICON = "M4 3h2.6v10H4ZM9.4 3H12v10H9.4Z";
 
+// Where the ground is the page's own variable, only the browser knows whether it is dark, and it changes with the page's theme.
+function followGround(root) {
+  const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const look = () => {
+    g.clearRect(0, 0, 1, 1);
+    g.fillStyle = getComputedStyle(root).backgroundColor;
+    g.fillRect(0, 0, 1, 1);
+    const [r, gr, b] = [...g.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    // The same line colour.py draws between a pale ground and a dark one.
+    const dark = 0.2126 * r + 0.7152 * gr + 0.0722 * b < 0.179;
+    if (dark !== root.hasAttribute("data-dark")) root.toggleAttribute("data-dark", dark);
+  };
+  const seen = new MutationObserver(look);
+  // The figure's own marks change all the time, so only what stands above it is watched, and the sheets a theme may swap.
+  for (let n = root.parentElement; n; n = n.parentElement) seen.observe(n, { attributes: true });
+  seen.observe(document.head, { childList: true, subtree: true, characterData: true });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", look);
+  look();
+}
+
 // root: an empty <figure class="fgs">. draw(k) draws the figure; table(k) or spec.table gives a real table; desk is the page's own when `notes` serves it.
 function mount(root, spec, draw, table, desk) {
   const words = PAGE_WORDS, paper = !!spec.paper, slider = spec.slider, tabs = spec.tabs, play = spec.play, turn = spec.turn;
@@ -24,6 +44,7 @@ function mount(root, spec, draw, table, desk) {
 
   root.textContent = "";
   root.classList.toggle("still", paper);
+  if (spec.follows) followGround(root);
   if (!paper) {
     const top = make("div", { class: "top" });
     make("p", { class: "says" }, top).innerHTML = htmlOf(spec.says);
@@ -47,7 +68,7 @@ function mount(root, spec, draw, table, desk) {
     }
   }
   const stage = paper ? root : make("div", { class: "stage" });
-  const svg = draw ? make("svg", { role: "img", "aria-label": spec.alt, class: "draw", tabindex: turn && !paper ? 0 : null }, stage) : null;
+  const svg = draw ? make("svg", { role: "img", "aria-label": spec.alt, class: "draw", tabindex: !paper && (turn || (spec.card && (slider || spec.point || spec.drags))) ? 0 : null }, stage) : null;
   const sheet = hasTable && !paper ? make("div", { class: "holder", hidden: "" }, stage) : null;
   let queued = 0, renders = 0, annotate = () => {};
   // Every redraw makes the words anew, which would drop a selection, so the drawing holds still while some of them are being selected and until that is let go.
@@ -357,7 +378,7 @@ function mount(root, spec, draw, table, desk) {
   }
 
   const loaded = Object.entries(spec.images || {}).map(([name, src]) => { const im = new Image(); im.src = src; images[name] = im; return im.decode(); });
-  const fonts = [...document.fonts].filter((f) => f.family.replace(/"/g, "").startsWith("Fgs")).map((f) => f.load());
+  const fonts = [...document.fonts].filter((f) => f.family.replace(/"/g, "").startsWith("Fgs")).map((f) => f.load().catch(() => {}));
   return Promise.all([...loaded, ...fonts]).then(() => {
     if (!paper) {
       if (svg) wirePointer();

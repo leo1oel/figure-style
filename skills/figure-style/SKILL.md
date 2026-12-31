@@ -8,7 +8,7 @@ compatibility: Needs uv. The first run downloads Python packages and a headless 
 # figure-style
 
 One figure is one folder: `figure.json` holds the words and the data, `figure.js` draws them.
-Every word of it is English and it stands on white, in whatever language and colours the post around it is.
+Every word of it is English, in whatever language the post around it is, and it stands on the post's own background where that is known, else on white.
 A table needs only `figure.json`.
 The owner, in all of these files, is the person you draw for.
 One command turns the folder into every output and checks it.
@@ -169,7 +169,13 @@ The words of a drawing can be selected and copied, a sentence over several lines
 
 ```sh
 uv run "$S/scripts/figure.py" embed fig-a fig-b -o static/figures   # shared figure-style.css and .js, one HTML fragment per figure
+uv run "$S/scripts/figure.py" embed fig-a --ground "#fafafa" -o static/figures     # on a page of that colour; make, look and check take --ground too
+uv run "$S/scripts/figure.py" embed fig-a --card -o "$EVIDENCE/fig-a"              # for an Infinitary card
 ```
+
+A card loads a script or a font only from a file, so `--card` writes `card.html`, the body to show, which points at the other files by their full paths.
+Give `-o` a folder the card may read: the task's evidence folder or one inside its working copy.
+Where no font may be loaded, such as a change card's "What changed", use `card-nofonts.html`, which is set in the reader's own fonts.
 
 `make` writes `NAME-figure.tex` around the PDF, and `NAME.tex` for a table: booktabs, checked by compiling it when LaTeX is installed, one column or `table*` by its measured width.
 Paste or `\input` it; its `\caption` already holds the sentence, and the figure's caption where it has one.

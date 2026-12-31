@@ -49,7 +49,15 @@ A figure is there to make one thing clear, never to look like somebody else's.
 
 ## Colour
 
-The ground is white, always, a dark page included.
+A figure stands on the colour of the page it goes into, so the two read as one surface with no white block or margin around it.
+
+- You don't know where it goes: white, a dark page included.
+  Paper and LaTeX are always white.
+- You know the colour, such as a post on `#fafafa`: pass it, `--ground "#fafafa"`.
+- The page names it with a CSS variable, or has a light and a dark theme: pass the variable, `--ground "var(--page)"`, with `--ink` and `--muted` for the page's text colours, and the figure follows the theme.
+- An Infinitary card: `embed --card`, which takes the card's own colours.
+
+Never set a ground of your own for looks; it is the page's colour or nothing.
 Most of a figure is black, white and grey; colour goes to the few things the sentence is about.
 `style.json` holds the numbers, picked in OKLCH; a figure only says the names.
 
@@ -115,6 +123,8 @@ A schematic draws the things themselves and what happens to them, such as an arm
 - Numbers stand with their decimal points under each other, in the middle under their head, all with the same number of decimals.
 - A head over several columns stands in the middle of them, with a thin line as wide as they are.
 - Hairlines between rows, none between columns; best in bold on the accent's pale tint, second underlined, the unit and the direction (↑ ↓) in the head.
+- A cell holds its value alone, with no bar or other graphic under it: a length to compare is a chart.
+  Every row's words stand in the middle of the row.
 
 `"table"` does all of this from the plain values.
 

@@ -1,6 +1,6 @@
 .fgs{--mono:"Fgs Mono",monospace;--serif:"Fgs Serif",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;
   box-sizing:border-box;margin:0 auto;max-width:750px;color:var(--ink);background:var(--paper);font:12.5px/1.6 var(--sans);text-align:left;-webkit-font-smoothing:antialiased;
-  /* A figure is white wherever it stands; on a dark page this is its margin, and on a white one nothing shows. */
+  /* Not told its page's colour, a figure is white: on a dark page this is its margin, and on a white one nothing shows. colour.py changes it for a given ground. */
   color-scheme:light;box-shadow:0 0 0 14px var(--paper)}
 .fgs *{box-sizing:border-box}
 .fgs p{margin:0;max-width:none}
@@ -96,7 +96,7 @@
 .fgs .sheet{overflow-x:auto;overscroll-behavior-x:contain}
 .fgs .sheet.more{-webkit-mask-image:linear-gradient(to left,transparent,#000 40px);mask-image:linear-gradient(to left,transparent,#000 40px)}
 .fgs table{border-collapse:collapse;margin:0;min-width:100%;font:12.5px/1.45 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
-.fgs th,.fgs td{position:relative;text-align:left;font-weight:400;padding:4.5px min(9px,1.5vw);border:0;border-bottom:1px solid var(--faint);vertical-align:baseline;background:none}
+.fgs th,.fgs td{position:relative;text-align:left;font-weight:400;padding:4.5px min(9px,1.5vw);border:0;border-bottom:1px solid var(--faint);vertical-align:middle;background:none}
 .fgs tr>:first-child{padding-left:0}
 /* Kerned, "1." is narrower than "0.", and the decimal points of a column drift apart. */
 .fgs td.num,.fgs th.num[scope=row]{white-space:nowrap;font-kerning:none}
@@ -118,7 +118,6 @@
 /* San Francisco's figures and signs widen with weight, by 0.035em each at 650, and its spaces narrow by 0.02em, which would shift a best number off the others of its column. */
 .fgs td.num.best>span:not(.room){letter-spacing:-.035em;word-spacing:.054em}
 .fgs td.second>span:not(.room){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:.9px}
-.fgs td i{display:block;height:3px;margin:4px 0 0;border-radius:1px;background:linear-gradient(var(--s3) 0 0) 0 0/var(--part) 100% no-repeat var(--s1)}
 
 /* The annotation layer. Its colour is the reader's own pen, apart from anything a figure uses for data. */
 .fgs .tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 12px}

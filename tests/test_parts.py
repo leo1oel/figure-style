@@ -294,13 +294,18 @@ def test_each_box_in_a_row_is_as_tall_as_its_own_words_and_level_with_the_others
     assert a1 - a0 < (b1 - b0) - 15 and (a0 + a1) == pytest.approx(b0 + b1, abs=1), boxes
 
 
-def test_a_row_with_a_missing_number_is_as_tall_as_the_others(tmp_path):
-    """The owner: a row of a table with missing numbers is as tall as the others. The sizes are those model reports give, or leave out."""
-    table = {"cols": [{"label": "Model"}, {"label": "SFT", "unit": "B tokens", "bar": True}], "rows": [["INTELLECT-4", 136], ["Qwen3-Coder-Next", None], ["GLM-4.5", None]]}
+def test_the_words_of_every_row_of_a_table_stand_in_its_middle(tmp_path):
+    """The owner: the words of a table are centred in their rows, also where a number is missing or a name takes two lines, and a
+    cell holds no bar. The sizes are those model reports give, or leave out."""
+    table = {"cols": [{"label": "Model"}, {"label": "SFT", "unit": "B tokens"}], "rows": [["INTELLECT-4", 136], ["Qwen3-Coder-Next with its own long note on how it was trained and what data went into it", None], ["GLM-4.5", None]]}
     (tmp_path / "figure.json").write_text(json.dumps({"says": "s", "caption": "c", "table": table}))
-    with figure.browser() as b, figure.opened(b, page(load(tmp_path)), width=798) as (tab, faults):
-        tall = [row.bounding_box()["height"] for row in tab.locator("tbody tr").all()]
-        assert len(tall) == 3 and max(tall) - min(tall) < 1 and faults == [], tall
+    with figure.browser() as b, figure.opened(b, page(load(tmp_path)), width=375) as (tab, faults):
+        # Above and below the words of each cell, up to the row's edges, which hold half of each hairline.
+        spare = tab.evaluate("""() => [...document.querySelectorAll("tbody td, tbody th")].map((cell) => {
+          const box = cell.getBoundingClientRect(), words = document.createRange(); words.selectNodeContents(cell.querySelector("span:not(.room)"));
+          const inside = words.getBoundingClientRect(); return [inside.top - box.top, box.bottom - inside.bottom]; })""")
+        assert len(spare) == 6 and all(abs(above - below) <= 1.5 for above, below in spare) and faults == [], spare
+        assert tab.locator("tbody i").count() == 0
 
 
 def test_the_lines_over_a_photo_are_seen_on_a_white_one(drawn):

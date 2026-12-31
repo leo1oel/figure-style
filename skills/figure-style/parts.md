@@ -57,7 +57,7 @@ Later marks cover earlier ones.
   `round: "left"`, `"right"`, `"top"`, `"bottom"` or `"none"` keeps `rx` to that side of a `rect`, for one that meets another at its square side.
   Text takes `anchor`, `tone`, `halo: true` (a patch of page colour under a label over lines, which also hides what was drawn there before; give the tone it lies on when that is not the page) and `class` = `say` (words) | `head` | `var` | `big` | `bold`; without a class it is the mono, for numbers. `of: "name"` marks texts that are pieces of one sentence, so a copy joins them; `wrap`, `prose` and `node` do this themselves.
   No word may be pressed on by another word, a shape, a line or the figure's edge: `make` looks at every width and every step of the slider.
-- Tones: `ink key` (strongest) `muted` (words, frames) `faint paper` (white) `on-accent` (for words on the accent); the greys `s1` (palest) to `s5` (darkest); the categories `c1` blue, `c2` red, `c3` green, `c4` yellow, `c5` black, and `accent`, which is `c1`; they get darker by themselves where a thin line or a word needs it; `c1-pale`, `accent-pale` and so on for a tint.
+- Tones: `ink key` (strongest) `muted` (words, frames) `faint paper` (the ground) `on-accent` (for words on the accent); the greys `s1` (palest) to `s5` (darkest); the categories `c1` blue, `c2` red, `c3` green, `c4` yellow, `c5` black, and `accent`, which is `c1`; they get darker by themselves where a thin line or a word needs it; `c1-pale`, `accent-pale` and so on for a tint.
 - `data: {…}` says what a mark of your own stands for, `note: false` that it stands for nothing; the parts below do this themselves.
 
 ## Charts
@@ -203,7 +203,7 @@ What is nearer covers what is farther, from every angle.
 
 ```json
 "table": {
-  "cols": [{"label": "Model"}, {"label": "MMLU", "unit": "%", "group": "Accuracy", "digits": 1, "best": "max", "bar": true}],
+  "cols": [{"label": "Model"}, {"label": "MMLU", "unit": "%", "group": "Accuracy", "digits": 1, "best": "max"}],
   "rows": [{"section": "Open"}, ["A", 71.2], ["B", {"v": 70.8, "pm": 0.4}], ["C", null]],
   "note": "† measured on the validation split"
 }
