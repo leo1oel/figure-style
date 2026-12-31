@@ -6,7 +6,7 @@
       {"label": "Image encoder"},
       {"label": "Photo side", "unit": "px"},
       {"label": "Width"},
-      {"label": "ImageNet", "unit": "%", "best": "max", "digits": 1, "bar": true}
+      {"label": "ImageNet", "unit": "%", "best": "max", "digits": 1}
     ],
     "rows": [
       {"section": "ResNet"},

@@ -7,7 +7,8 @@
   uv run figure.py new DIR [--like NAME]   a folder to start from, printed as it is written
   uv run figure.py make DIR [-o OUT]       check, then write everything and one picture of it to look at
   uv run figure.py look DIR "SETTING"...   pictures of the settings you name
-  uv run figure.py embed DIR... -o OUT     pieces to put in a blog post
+  uv run figure.py embed DIR... -o OUT     pieces to put in a blog post; --card for an Infinitary card
+                                           make, look, check and embed take --ground, the colour of the page
   uv run figure.py notes DIR... [--wait]   one page of these figures for the owner to mark up
   uv run figure.py icons WORD... [-o PNG]  the icons a figure may use, by a word in their names
 """
@@ -31,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import latex  # noqa: E402
 import pdf as pdfrules  # noqa: E402
 import rules  # noqa: E402
-from build import SKILL, FigureError, column_units, desk_page, embed, icon_set, icons_named, load, on_paper, on_web, page, print_units, text_units  # noqa: E402
+from build import SKILL, FigureError, card, column_units, desk_page, embed, icon_set, icons_named, load, on_paper, on_web, page, print_units, text_units  # noqa: E402
 
 COLLECT, SHAPE, CLASH = ((Path(__file__).resolve().parent / f).read_text() for f in ("collect.js", "shape.js", "clash.js"))
 # NARROW is a post whose own column is narrower than the page here: neither the wide layout's room nor the phone's.
@@ -180,7 +181,7 @@ SHOWN = """() => {
   return [JSON.stringify([live?.textContent ?? "", what]), JSON.stringify(all.map((n) => [n.tagName, n.getAttribute("style"), n.getAttribute("class"), n.getAttribute("opacity"), n.getAttribute("r")]))];
 }"""
 
-def check(meta: dict, column: str) -> list[str]:
+def check(meta: dict, column: str, ground: str | None = None) -> list[str]:
     style = json.loads((SKILL / "style.json").read_text())
     paper, web = on_paper(meta), on_web(meta)
     found: dict[str, str] = {}
@@ -239,7 +240,7 @@ def check(meta: dict, column: str) -> list[str]:
         read.update(options["read"])
 
     with browser() as b:
-        source = page(meta, notes={"saved": None})
+        source = page(meta, notes={"saved": None}, ground=ground)
         for width, device in ((WEB, "web"), (PHONE, "phone")) if web else ():
             with opened(b, source, width=width, watch=True) as (tab, faults):
                 note(faults, device)
@@ -269,7 +270,7 @@ def check(meta: dict, column: str) -> list[str]:
         if web:
             note(moves(b, source, meta), "motion")
             if meta["draws"]:
-                swept(b, page(meta), meta, note)
+                swept(b, page(meta, ground=ground), meta, note)
         if paper:
             units = print_units(meta, column)
             with opened(b, page(meta, paper_width=units), width=max(320, int(units) + 1), watch=True) as (tab, faults):
@@ -415,9 +416,9 @@ def trimmed(b, file: Path) -> tuple[str, bytes, float]:
         tab.close()
 
 
-def sheet(b, meta: dict, column: str, out: Path, printed: Path) -> None:
+def sheet(b, meta: dict, column: str, out: Path, printed: Path, ground: str | None = None) -> None:
     """One picture with every side of the figure, small enough to look at in one go. `printed` holds what LaTeX set."""
-    web, shots = page(meta), []
+    web, shots = page(meta, ground=ground), []
 
     if on_web(meta):
         with opened(b, web, width=WEB) as (tab, faults):
@@ -463,9 +464,9 @@ POINTED = """(id) => {
 FLAGS = {"phone", "narrow", "table", "paper"}
 
 
-def look(meta: dict, asked: list[str], out: Path, column: str = "3.25in") -> int:
+def look(meta: dict, asked: list[str], out: Path, column: str = "3.25in", ground: str | None = None) -> int:
     """A picture of each setting asked for, such as "value=60 point=time phone"."""
-    shots, web, units = [], page(meta), print_units(meta, column)
+    shots, web, units = [], page(meta, ground=ground), print_units(meta, column)
     with browser() as b:
         for words in asked:
             flags, setting, last = set(), {}, None
@@ -512,9 +513,9 @@ def look(meta: dict, asked: list[str], out: Path, column: str = "3.25in") -> int
     return 0
 
 
-def make(meta: dict, column: str, folder: Path) -> int:
+def make(meta: dict, column: str, folder: Path, ground: str | None = None) -> int:
     """Everything a figure is delivered as, once it passes."""
-    problems = check(meta, column)
+    problems = check(meta, column, ground)
     for p in problems:
         print(p, flush=True)
     folder.mkdir(parents=True, exist_ok=True)
@@ -522,7 +523,7 @@ def make(meta: dict, column: str, folder: Path) -> int:
     with browser() as b:
         if on_web(meta):
             files.append(folder / f"{name}.html")
-            files[-1].write_text(page(meta))
+            files[-1].write_text(page(meta, ground=ground))
         else:
             # One left from before the figure was only for print would pass for its page.
             (folder / f"{name}.html").unlink(missing_ok=True)
@@ -542,7 +543,7 @@ def make(meta: dict, column: str, folder: Path) -> int:
                         files.append(folder / file)
                         files[-1].write_text(source)
             files.append(folder / f"{name}-sheet.png")
-            sheet(b, meta, column, files[-1], Path(tmp))
+            sheet(b, meta, column, files[-1], Path(tmp), ground)
     print("\n".join(map(str, files)))
     print(f"{len(problems)} problem(s): fix them and run make again" if problems else f"ok. Now look at {files[-1].name}: does it make its point, and is any label unclear about what it names?")
     return 1 if problems else 0
@@ -654,20 +655,25 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="figure.py", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
 
-    def command(name, help, *, many=False, out=None, paper=False):
+    def command(name, help, *, many=False, out=None, paper=False, ground=False):
         c = sub.add_parser(name, help=help)
         c.add_argument("folder", type=Path, nargs="+" if many else None)
         if out:
             c.add_argument("-o", "--out", type=Path, required=out == "required", help=out if " " in out else "where to write")
         if paper:
             c.add_argument("--paper", metavar="WIDTH", default="3.25in", help="column width (default 3.25in)")
+        if ground:
+            c.add_argument("--ground", metavar="COLOUR", help="the colour of the page the web figure stands on, such as #fafafa (default white)")
         return c
 
     command("new", "a folder to start from").add_argument("--like", metavar="NAME", help="an example's name; without it, an empty figure")
-    command("make", "check, then write the page, the PDF, the LaTeX and one picture of them all", out="optional", paper=True)
-    command("look", "a picture of each setting you name", out="where to write: a folder, or a name ending in .png", paper=True).add_argument("setting", nargs="+", help='such as "value=60 point=time phone", or paper')
-    command("check", "report everything that breaks the style, one line each", paper=True)
-    command("embed", "a shared stylesheet and script and one fragment per figure, for a post", many=True, out="required")
+    command("make", "check, then write the page, the PDF, the LaTeX and one picture of them all", out="optional", paper=True, ground=True)
+    command("look", "a picture of each setting you name", out="where to write: a folder, or a name ending in .png", paper=True, ground=True).add_argument("setting", nargs="+", help='such as "value=60 point=time phone", or paper')
+    command("check", "report everything that breaks the style, one line each", paper=True, ground=True)
+    e = command("embed", "a shared stylesheet and script and one fragment per figure, for a post", many=True, out="required", ground=True)
+    e.add_argument("--ink", metavar="COLOUR", help="the page's text colour, with --ground")
+    e.add_argument("--muted", metavar="COLOUR", help="the page's quieter text colour, with --ground")
+    e.add_argument("--card", action="store_true", help="files an Infinitary card can load, and card.html to show; the ground follows the card unless --ground says otherwise")
     r = command("render", "write only the web page or only the paper PDF", out="optional")
     mode = r.add_mutually_exclusive_group(required=True)
     mode.add_argument("--web", action="store_true")
@@ -691,21 +697,23 @@ def main(argv=None) -> int:
         if args.command == "icons":
             return icons(args.word, args.out)
         if args.command == "embed":
-            args.out.mkdir(parents=True, exist_ok=True)
-            for name, text in embed([load(f.resolve()) for f in args.folder]).items():
-                (args.out / name).write_text(text)
-                print(args.out / name)
+            metas, out = [load(f.resolve()) for f in args.folder], args.out.resolve()
+            files = card(metas, out, args.ground, args.ink, args.muted) if args.card else embed(metas, args.ground, args.ink, args.muted)
+            out.mkdir(parents=True, exist_ok=True)
+            for name, content in files.items():
+                (out / name).write_bytes(content if isinstance(content, bytes) else content.encode())
+                print(out / name)
             return 0
         if args.command == "notes":
             return notes([f.resolve() for f in args.folder], args)
         meta = load(args.folder.resolve())
         if args.command == "make":
-            return make(meta, args.paper, args.out or Path(f"{meta['folder']}-out"))
+            return make(meta, args.paper, args.out or Path(f"{meta['folder']}-out"), args.ground)
         if args.command == "look":
             out = args.out or Path(f"{meta['folder']}-out")
-            return look(meta, args.setting, out if out.suffix == ".png" else out / f"{meta['folder'].name}-look.png", args.paper)
+            return look(meta, args.setting, out if out.suffix == ".png" else out / f"{meta['folder'].name}-look.png", args.paper, args.ground)
         if args.command == "check":
-            problems = check(meta, args.paper)
+            problems = check(meta, args.paper, args.ground)
             for p in problems:
                 print(p)
             print(f"{len(problems)} problem(s)" if problems else "ok: " + " and ".join(["web, phone, motion"] * on_web(meta) + ["paper"] * on_paper(meta)) + " pass")

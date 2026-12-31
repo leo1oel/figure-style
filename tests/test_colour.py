@@ -53,7 +53,7 @@ SHOWN = {name: colour.hexed(lch) for name, lch in colour.palette(STYLE).items()}
 
 
 def test_a_figure_stands_on_white():
-    """The owner: the ground of a figure is always white."""
+    """The owner: a figure that is not told where it goes is white."""
     assert SHOWN["paper"] == "#ffffff"
 
 

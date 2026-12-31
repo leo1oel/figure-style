@@ -19,7 +19,7 @@ function underEachOther(cells) {
 // The cell's own words, cut where the gap goes.
 const cutAtGap = (c) => (c.gap ? c.text.split(/(?<= ± )/) : [c.text]);
 
-// spec: {cols: [{label, unit, group, digits, best, bar, ranked, signed}], rows: [[…] | {section, best}], across, note}
+// spec: {cols: [{label, unit, group, digits, best, ranked, signed}], rows: [[…] | {section, best}], across, note}
 function tableGrid(spec) {
   const value = (c) => (typeof c === "number" ? c : typeof c?.v === "number" ? c.v : null);
   const body = spec.rows.filter(Array.isArray), wide = spec.cols.length;
@@ -29,7 +29,7 @@ function tableGrid(spec) {
     const values = body.map((r) => value(r[j])).filter((v) => v != null), num = values.length > 0, label = c.label || "";
     // A column of single signs, such as ✓ and –, is read like one of numbers: down its middle.
     const middle = j > 0 && (num || body.every((r) => /^[^\p{L}\p{N}]?$/u.test(r[j] ?? "")));
-    return { label, middle, unit: c.unit || "", group: c.group || "", best: c.best || null, num, ranked: c.ranked !== false, signed: !!c.signed, bar: !!c.bar, digits: c.digits ?? Math.max(0, ...values.map(decimals), ...body.map((r) => (r[j]?.pm != null ? decimals(r[j].pm) : 0))), top: Math.max(0, ...values.map(Math.abs)) };
+    return { label, middle, unit: c.unit || "", group: c.group || "", best: c.best || null, num, ranked: c.ranked !== false, signed: !!c.signed, digits: c.digits ?? Math.max(0, ...values.map(decimals), ...body.map((r) => (r[j]?.pm != null ? decimals(r[j].pm) : 0))) };
   });
   const groups = [];
   cols.forEach((c, j) => { const last = groups.at(-1); if (last && last.label === c.group && c.group) last.span++; else groups.push({ label: c.group, from: j, span: 1 }); });
@@ -103,10 +103,6 @@ function tableDom(g, { say, calm }) {
       fill(own, before);
       if (after) { room(c.gap, own); fill(own, after); }
       room(c.trail, td);
-      if (g.cols[j].bar && g.cols[j].top) {
-        // A missing number keeps the room of its bar, or its row stands lower than the others.
-        make("i", c.v == null ? { class: "room" } : { style: `--part:${((Math.abs(c.v) / g.cols[j].top) * 100).toFixed(1)}%` }, td);
-      }
       td.fgs = { kind: "cell", row: name, column: plainOf(g.cols[j].label), value: plainOf(c.text) };
       td.fgsCell = { c, j, r };
     });

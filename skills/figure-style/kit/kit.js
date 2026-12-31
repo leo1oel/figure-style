@@ -5,7 +5,7 @@ const PLAIN = ["ink", "key", "muted", "faint", "paper", "shade", "on-accent", "s
 const HUES = ["accent", "c1", "c2", "c3", "c4", "c5"];
 // How far a lit face goes to the page colour, and a turned-away one to the shade.
 const SHADES = [-24, -12, 0, 6, 12, 18, 24, 30];
-const shaded = (css, n) => (n === 0 ? css : n < 0 ? `color-mix(in oklab,${css} ${100 + n}%,var(--paper))` : `color-mix(in oklab,${css} ${100 - n}%,var(--shade))`);
+const shaded = (css, n) => (n === 0 ? css : n < 0 ? `color-mix(in oklab,${css} ${100 + n}%,var(--lit,var(--paper)))` : `color-mix(in oklab,${css} ${100 - n}%,var(--shade))`);
 
 // A category is written once; a thin line or dot ("-line") and words ("-text") get the strength that can be seen on white.
 function paint(v, strength = "") {

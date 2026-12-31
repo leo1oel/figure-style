@@ -76,6 +76,7 @@ A table needs only `figure.json`.
 | `my-figure-sheet.png` | Every state of the figure on one picture: tabs, slider steps, phone and paper |
 
 `figure.py embed fig-a fig-b -o static/figures` writes pieces to put in a blog post instead, with one shared stylesheet and script.
+With `--ground "#fafafa"`, or a CSS variable of the page such as `--ground "var(--page)"`, the figures stand on the page's own colour, light or dark.
 
 Before it says `ok`, `make` looks for words that touch or cover something at any page width and slider step, marks nobody explains, low contrast, arrows of one kind that look different, error bars and curves that hide each other, crowded lines and empty corners.
 It names each fault and what to change, so the agent can fix it without you.
@@ -105,7 +106,7 @@ The notes are in `notes.json` in each figure's folder.
 
 ## Known limits
 
-- **One look, on purpose.** Figures stand on white, in black, greys, blue, red, green and yellow, with English words. `make` reports Chinese words and colours of your own. The colours are numbers in [style.json](skills/figure-style/style.json) if you want to change them.
+- **One look, on purpose.** Figures stand on the page's own colour, white where it is not known, in black, greys, blue, red, green and yellow, with English words. `make` reports Chinese words and colours of your own. The colours are numbers in [style.json](skills/figure-style/style.json) if you want to change them.
 - **Made and tested on a Mac with Apple silicon.** The scripts have what they need for Linux, but nobody has tested them there yet. On Windows use WSL, since the page for notes does not run on Windows itself.
 - **Your agent does the drawing.** The checks find what a program can see, not whether the figure makes its point, so look at it before you publish.
 - **It does not check your numbers.** It draws what it is given.

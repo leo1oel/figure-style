@@ -39,7 +39,7 @@ NAMES = {where: names.split() for where, names in {
     "paper": "layout tab columns",
     "tabs": "id label",
     "table": "cols rows note across best tabs",
-    "table.cols": "label unit group digits best bar ranked signed",
+    "table.cols": "label unit group digits best ranked signed",
 }.items()}
 
 

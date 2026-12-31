@@ -164,13 +164,27 @@ def data_uri(path: Path, kind: str) -> str:
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
 
-def stylesheet() -> str:
+# A card's own stylesheet fills every path of an icon with nothing.
+CARD_CSS = ".fgs+.fgs{margin-top:28px}.fgs .play svg path{fill:var(--ink)}.fgs .play:hover svg path{fill:var(--key)}"
+
+
+def faces(source) -> str:
+    """The fonts, each read from where `source` says its file is."""
+    return "".join(f'@font-face{{font-family:"{family}";font-style:{style_};font-weight:{weight};src:url("{source(file)}") format("woff2")}}' for family, file, style_, weight in FONTS)
+
+
+def stylesheet(ground: str | None = None, ink: str | None = None, muted: str | None = None, fonts: str | None = None) -> str:
+    """Without a ground a figure stands on white. `fonts`: the @font-face rules, if not the fonts written into the sheet."""
     style = json.loads((SKILL / "style.json").read_text())
-    faces = "".join(
-        f'@font-face{{font-family:"{family}";font-style:{style_};font-weight:{weight};src:url("{data_uri(SKILL / "fonts" / file, "font/woff2")}") format("woff2")}}'
-        for family, file, style_, weight in FONTS
-    )
-    return faces + (SKILL / "kit/kit.css").read_text() + colour.css(style) + f".fgs{{--lw:{style['line_multiplier']};--grid:{style['grid_opacity']}}}"
+    if fonts is None:
+        fonts = faces(lambda file: data_uri(SKILL / "fonts" / file, "font/woff2"))
+    if ground is None and (ink or muted):
+        raise FigureError("--ink and --muted are the text colours of a ground; give --ground with them")
+    try:
+        on = colour.grounded(style, ground, ink, muted) if ground else ""
+    except ValueError as e:
+        raise FigureError(str(e)) from e
+    return fonts + (SKILL / "kit/kit.css").read_text() + colour.css(style) + on + f".fgs{{--lw:{style['line_multiplier']};--grid:{style['grid_opacity']}}}"
 
 
 def script() -> str:
@@ -243,15 +257,18 @@ def room(meta: dict) -> str:
     return f' style="max-width:{meta["width"]}px"' if meta.get("width") else ""
 
 
-def page(meta: dict, *, paper_width: float | None = None, notes: dict | None = None) -> str:
-    """notes: the annotation layer for a host page that keeps the notes itself, {"saved": envelope or None}. None leaves it out."""
+def page(meta: dict, *, paper_width: float | None = None, notes: dict | None = None, ground: str | None = None) -> str:
+    """notes: the annotation layer for a host page that keeps the notes itself, {"saved": envelope or None}. None leaves it out.
+    ground: the colour the page stands on, for the web; paper is white."""
     spec = spec_of(meta, paper_width=paper_width, notes=notes)
-    around = "html{background:#fff}body{margin:0;padding:24px}@media (max-width:560px){body{padding:16px}}"
+    if spec["paper"]:
+        ground = None
+    around = f"html{{background:{ground or '#fff'}}}body{{margin:0;padding:24px}}@media (max-width:560px){{body{{padding:16px}}}}"
     if spec["paper"]:
         around = f"@page{{margin:0}}html,body{{margin:0;padding:0;background:none}}body{{width:{paper_width}px}}"
     root_class = ' class="print"' if spec["paper"] else ""
     return f"""<!doctype html><html lang="en"{root_class}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(spec["says"])}</title>
-<style>{stylesheet()}{around}</style></head>
+<style>{stylesheet(ground)}{around}</style></head>
 <body><figure class="fgs"{"" if spec["paper"] else room(meta)} aria-label="{html.escape(spec["alt"])}"></figure>
 <script>{script()}
 window.ready = {call(meta, spec, 'document.querySelector(".fgs")')};
@@ -280,14 +297,64 @@ window.ready = desk.ready().then(() => Promise.all([
 """
 
 
-def embed(metas: list[dict]) -> dict[str, str]:
-    """Pieces for a post: one shared stylesheet and script, and a fragment for each figure."""
-    out = {"figure-style.css": stylesheet(), "figure-style.js": f"(() => {{{script()}\nwindow.figureStyle = {{ mount }};\n}})();\n"}
+def mounting(meta: dict, spec: dict) -> str:
+    """The statement that draws a figure into its fragment, by the script the fragments share."""
+    run = call(meta, spec, "at").replace("return mount(", "return figureStyle.mount(")
+    return f'{{ const at = document.getElementById({json.dumps("fig-" + meta["folder"].name)}); {run}; }}'
+
+
+def fragment(meta: dict, spec: dict) -> str:
+    return f'<figure class="fgs" id="fig-{html.escape(meta["folder"].name)}"{room(meta)} aria-label="{html.escape(spec["alt"])}"></figure>\n'
+
+
+def named(metas: list[dict]):
+    seen = set()
     for meta in metas:
-        spec, name = spec_of(meta), meta["folder"].name
-        if f"{name}.html" in out:
+        name = meta["folder"].name
+        if name in seen:
             raise FigureError(f"two of these folders are called {name}, and a post needs one name for each figure: rename one")
-        run = call(meta, spec, "at").replace("return mount(", "return figureStyle.mount(")
-        out[f"{name}.html"] = (f'<figure class="fgs" id="fig-{html.escape(name)}"{room(meta)} aria-label="{html.escape(spec["alt"])}"></figure>\n'
-                               f'<script>{{ const at = document.getElementById({json.dumps("fig-" + name)}); {run}; }}</script>\n')
+        seen.add(name)
+        yield name, meta
+
+
+def shared_script() -> str:
+    return f"(() => {{{script()}\nwindow.figureStyle = {{ mount }};\n}})();\n"
+
+
+def follows(spec: dict, ground: str | None) -> dict:
+    return spec | {"follows": True} if colour.follows(ground) else spec
+
+
+def embed(metas: list[dict], ground: str | None = None, ink: str | None = None, muted: str | None = None) -> dict[str, str]:
+    """Pieces for a post: one shared stylesheet and script, and a fragment for each figure."""
+    out = {"figure-style.css": stylesheet(ground, ink, muted), "figure-style.js": shared_script()}
+    for name, meta in named(metas):
+        spec = follows(spec_of(meta), ground)
+        out[f"{name}.html"] = fragment(meta, spec) + f"<script>{mounting(meta, spec)}</script>\n"
     return out
+
+
+# What an Infinitary card names its ground and its two text colours.
+CARD_GROUND = ("var(--bg-2)", "var(--fg-1)", "var(--fg-2)")
+# Where no font may be loaded, the nearest the reader's computer has.
+OWN_FONTS = '.fgs{--mono:ui-monospace,SFMono-Regular,Menlo,monospace;--serif:Georgia,serif}'
+
+
+def card(metas: list[dict], out: Path, ground: str | None = None, ink: str | None = None, muted: str | None = None) -> dict[str, str | bytes]:
+    """Pieces for an Infinitary card, which loads a script or a font only from a file: card.html is the body to show,
+    card-nofonts.html the same for a place that loads no font, and both point at the other files in `out`."""
+    if not ground:
+        ground, ink, muted = CARD_GROUND[0], ink or CARD_GROUND[1], muted or CARD_GROUND[2]
+    files: dict[str, str | bytes] = {"figure-style.js": shared_script()}
+    figures, scripts = "", [out / "figure-style.js"]
+    for name, meta in named(metas):
+        spec = follows(spec_of(meta), ground) | {"card": True}
+        files[f"{name}.js"] = mounting(meta, spec) + "\n"
+        figures += fragment(meta, spec)
+        scripts.append(out / f"{name}.js")
+    tail = figures + "".join(f'<script src="{html.escape(str(s))}"></script>\n' for s in scripts)
+    for _, file, _, _ in FONTS:
+        files[file] = (SKILL / "fonts" / file).read_bytes()
+    files["card.html"] = f"<style>{stylesheet(ground, ink, muted, faces(lambda file: out / file))}{CARD_CSS}</style>\n{tail}"
+    files["card-nofonts.html"] = f"<style>{stylesheet(ground, ink, muted, '')}{OWN_FONTS}{CARD_CSS}</style>\n{tail}"
+    return files
