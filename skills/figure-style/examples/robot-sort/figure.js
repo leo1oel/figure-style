@@ -14,7 +14,11 @@ function draw(k) {
     const at = (v) => base + v * u;
 
     k.text(`way:${id}`, x, y + 13, k.t(id), { class: "head", tone: "key" });
-    if (k.value >= contact) k.text(`end:${id}`, x + wide, y + 13, k.t(holds ? "picked" : "missed"), { class: "head", tone: holds ? "c3" : "c2", anchor: "end" });
+    if (k.value >= contact) {
+      // Red and green words look alike to a red-green blind reader, so one outcome is in ink with its colour in a dot.
+      if (holds) k.circle(`end:${id}:dot`, x + wide - 4, y + 8.5, 3.5, { fill: "c3" });
+      k.text(`end:${id}`, x + wide - (holds ? 13 : 0), y + 13, k.t(holds ? "picked" : "missed"), { class: "head", tone: holds ? "key" : "c2", anchor: "end" });
+    }
     k.view(`scene:${id}`, x, top, scene, floor - top + 6);
     // The air the arm moves through.
     k.empty(x, top, scene, 52 * u);

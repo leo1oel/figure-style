@@ -66,7 +66,7 @@ Most of a figure is black, white and grey; colour goes to the few things the sen
   Few figures need a third.
 - `s1` … `s5`, pale grey to dark: how much, and everything that is only there to compare with or to stand on, such as other people's models.
 - Red and green never tell two things apart alone: a name, a place or a shape says it too.
-- Words in yellow never stand in one drawing with words in red or green: to a red-green blind reader they look alike.
+- Words in two of red, green and yellow never stand in one drawing: to a red-green blind reader they look alike.
   Keep one of them in ink, `tone: "key"`, beside a dot or a line of its colour.
 - On a ground deeper than about `#ebebeb`, lines and dots get so dark that red and green, and deeper still other pairs, look alike.
   Name each at its end with `k.ends`, or make one of them dashed where "not there, or not yet" is what it means.

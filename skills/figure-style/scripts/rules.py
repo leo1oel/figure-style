@@ -286,8 +286,7 @@ def lookalikes(records: list[dict], palette: dict) -> list[str]:
                 if not told:
                     lines.setdefault((r["dashed"], n), r["key"])
     for (a, one), (b, two) in itertools.combinations(sorted(words.items()), 2):
-        # Red and green words are left to the rule that a name, a place or a shape says it too: they are words.
-        if (a, b) != (2, 3) and alike(hexed(palette[f"c{a}-text"]), hexed(palette[f"c{b}-text"])):
+        if alike(hexed(palette[f"c{a}-text"]), hexed(palette[f"c{b}-text"])):
             out.append(f"{one} and {two}: words in c{a} and c{b} look alike to a red-green blind reader; keep one of them in ink (tone \"key\") and let a dot or a line beside it carry the colour")
     for ((dash, a), one), ((other, b), two) in itertools.combinations(sorted(lines.items()), 2):
         if dash == other and a != b and alike(hexed(palette[f"c{a}-line"]), hexed(palette[f"c{b}-line"])):
