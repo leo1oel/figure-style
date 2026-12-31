@@ -39,12 +39,12 @@ def record(tag: str, key: str, paint: str, *, dashed=False, names=None):
 
 
 def test_every_pair_of_categories_on_every_ground_is_refused_just_where_only_colour_tells_it():
-    wrong, refused = [], set()
+    wrong, refused, worded = [], set(), set()
     for ground in GROUNDS:
         palette = on(ground)
         for a, b in combinations(range(1, 6), 2):
             words = [record("text", f"word:{n}", palette[f"c{n}-text"]) for n in (a, b)]
-            want = (a, b) != (2, 3) and looks_alike(palette[f"c{a}-text"], palette[f"c{b}-text"])
+            want = looks_alike(palette[f"c{a}-text"], palette[f"c{b}-text"])
             if bool(rules.lookalikes(words, palette)) != want:
                 wrong.append((ground, a, b, "words", want))
             for dashes in ((False, False), (True, False), (False, True), (True, True)):
@@ -56,8 +56,11 @@ def test_every_pair_of_categories_on_every_ground_is_refused_just_where_only_col
                         wrong.append((ground, a, b, "lines", dashes, named, want))
                     elif want:
                         refused.add((ground, a, b))
+            if bool(rules.lookalikes(words, palette)):
+                worded.add((ground, a, b))
     assert not wrong, (len(wrong), wrong[:5])
-    # Not vacuous: red and green lines are refused on a deep grey and pass on white.
+    # Not vacuous: red and green words are refused on white and on a dark grey; lines only on a deep grey.
+    assert {("#ffffff", 2, 3), ("#30353b", 2, 3)} <= worded
     assert ("#d4d4d4", 2, 3) in refused and ("#ffffff", 2, 3) not in refused
 
 
@@ -73,5 +76,9 @@ def test_check_reads_colours_dashes_and_names_off_the_drawn_figure(tmp_path):
     named = 'k.ends("name", w + 6, [{ id: "slow", y: 30, text: "fetched" }]);'
     assert alike_faults(tmp_path, "#ffffff", lines.format("") + words) == ["word:fast and word:slow"]
     assert alike_faults(tmp_path, "#d4d4d4", lines.format("")) == ["way:fast and way:slow"]
+    # The owner: red and green alone must not tell things apart, so words in them are refused even on white.
+    assert alike_faults(tmp_path, "#ffffff", words.replace('"c4"', '"c3"')) == ["word:fast and word:slow"]
+    inked = 'k.text("word:fast", k.W, 60, "cached", { tone: "c2", anchor: "end" }); k.circle("word:slow:dot", k.W - 70, 205, 3.5, { fill: "c3" }); k.text("word:slow", k.W, 210, "fetched", { tone: "key", anchor: "end" });'
+    assert alike_faults(tmp_path, "#ffffff", inked) == []
     assert alike_faults(tmp_path, "#d4d4d4", lines.format(", dashed: true")) == []
     assert alike_faults(tmp_path, "#d4d4d4", lines.format("") + named) == []
