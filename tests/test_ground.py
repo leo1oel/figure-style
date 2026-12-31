@@ -8,14 +8,14 @@ reaches a ratio on a ground near the middle, the figure's has to come nearly as 
 import json
 import math
 import re
-from itertools import product
+from itertools import combinations, product
 
 import pytest
 
 import figure
 from build import card, embed, load, stylesheet
 from conftest import SKILL
-from test_colour import FROM_PAGE, WORDS, contrast, light, oklab
+from test_colour import APART, FROM_PAGE, SIGHT, WORDS, contrast, light, oklab, seen as sight_of
 
 import colour
 
@@ -83,6 +83,20 @@ def test_words_and_lines_can_be_read_on_every_grey_a_variable_ground_may_be(dark
         if wrong := unread(shown(block, {"page": ground, "words": text, "quiet": quiet})):
             faults[ground] = wrong
     assert not faults, (len(faults), dict(list(faults.items())[:3]))
+
+
+def test_red_green_blind_readers_tell_the_lines_apart_on_every_light_grey_ground():
+    """A variable ground is included: its light colours are also what a white card gets."""
+    blocks = {f"#{v:02x}{v:02x}{v:02x}": colour.grounded(STYLE, f"#{v:02x}{v:02x}{v:02x}") for v in range(235, 256)}
+    blocks["var"] = colour.grounded(STYLE, "var(--page)").split(".fgs[data-dark]")[0]
+    near = {}
+    for ground, css in blocks.items():
+        lines = shown(re.search(r"\{([^}]*)\}", css)[1], {})
+        for a, b in combinations(range(1, 6), 2):
+            for sight in SIGHT:
+                if (d := 100 * math.dist(sight_of(lines[f"c{a}-line"], sight), sight_of(lines[f"c{b}-line"], sight))) < APART:
+                    near[ground, a, b, sight] = round(d, 1)
+    assert not near, (len(near), dict(list(near.items())[:4]))
 
 
 def test_without_a_ground_nothing_is_added_and_with_one_the_white_margin_goes():

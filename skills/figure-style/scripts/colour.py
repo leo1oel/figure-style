@@ -79,6 +79,10 @@ def lch_of(hexed_: str) -> list[float]:
 def categories(style: dict, ground, dark: bool) -> dict[str, list[float]]:
     """A category has four strengths: itself for fills, -line for thin lines and dots (3:1), -text for words (4.5:1), both with a little for rounding, and -pale."""
     out = {}
+    # Off white, the yellow line has to go deeper to be seen, toward the red and green ones, which to a reader without
+    # red or green cones are the same hue. Those two go down with it, green a little further so it stays apart from red.
+    yellow = next(v for v in style["categories"] if warm(v[2]))
+    drop = 0 if dark else apart(yellow, 3.05, [1, 0, 0])[0] - apart(yellow, 3.05, ground)[0]
     for i, lch in enumerate(style["dark"]["categories"] if dark else style["categories"], 1):
         lightness, chroma, hue = lch
         # A dark ground swallows the deep colours and the black one, so there a fill is held to what a line needs.
@@ -94,7 +98,10 @@ def categories(style: dict, ground, dark: bool) -> dict[str, list[float]]:
             # Still a shade off a ground that is itself nearly as pale.
             pale = [ground[0] - 0.035, *pale[1:]]
         out[f"c{i}-pale"] = pale
-        out[f"c{i}-line"] = apart(lch, 3.05, ground)
+        line = apart(lch, 3.05, ground)
+        if drop and not warm(hue) and hue % 360 < 200:
+            line = [round(min(line[0], lightness - drop * (1 if hue < 90 else 1.2)), 3), *line[1:]]
+        out[f"c{i}-line"] = line
         out[f"c{i}-text"] = apart(lch, 4.6, ground, pale)
     # The one colour of a drawing made of greys.
     for part in ("", "-line", "-text", "-pale"):
